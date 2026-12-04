@@ -233,7 +233,9 @@ struct LibraryView: View {
                     // A wordmark: capitals with a little air between them, the way
                     // fashion labels set a name. VoiceOver still reads it as a word.
                     Text("TOILE")
-                        .font(.toile(.title).bold())
+                        // The wordmark alone is set in SF Pro Black, Apple's system
+                        // face at its heaviest, apart from the Fira used for reading.
+                        .font(.system(.title, design: .default, weight: .black))
                         .tracking(1.5)
                         .fixedSize()
                         .accessibilityLabel("Toile")
@@ -752,7 +754,7 @@ struct LibraryView: View {
                 .onMove(perform: moveProjects)
                 .onDelete(perform: deleteProjects)
             } header: {
-                Text("Projects")
+                Text("Projects").textCase(.uppercase)
             }
         }
 
@@ -812,7 +814,7 @@ struct LibraryView: View {
                             withAnimation { projectsExpanded.toggle() }
                         } label: {
                             HStack {
-                                Text("Projects").font(.toile(.title3).bold()).foregroundStyle(Color.primary)
+                                Text("Projects").textCase(.uppercase).font(.toile(.title3).bold()).foregroundStyle(Color.primary)
                                 Spacer()
                                 Image(systemName: "chevron.down")
                                     .rotationEffect(.degrees(projectsExpanded ? 0 : -90))
