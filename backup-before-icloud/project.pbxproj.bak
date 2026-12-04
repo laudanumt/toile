@@ -1,0 +1,437 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		TO1LE0000000000000000006 /* ToileApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = TO1LE0000000000000000001 /* ToileApp.swift */; };
+		TO1LE0000000000000000007 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = TO1LE0000000000000000002 /* LibraryView.swift */; };
+		TO1LE0000000000000000008 /* MeasurementBlockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = TO1LE0000000000000000003 /* MeasurementBlockView.swift */; };
+		TO1LE0000000000000000009 /* HandoutDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = TO1LE0000000000000000004 /* HandoutDetailView.swift */; };
+		TO1LE000000000000000000A /* ToileApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = TO1LE0000000000000000001 /* ToileApp.swift */; };
+		TO1LE000000000000000000B /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = TO1LE0000000000000000002 /* LibraryView.swift */; };
+		TO1LE000000000000000000C /* MeasurementBlockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = TO1LE0000000000000000003 /* MeasurementBlockView.swift */; };
+		TO1LE000000000000000000D /* HandoutDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = TO1LE0000000000000000004 /* HandoutDetailView.swift */; };
+		TO1LE000000000000000000E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = TO1LE0000000000000000005 /* Assets.xcassets */; };
+		TO1LE000000000000000000F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = TO1LE0000000000000000005 /* Assets.xcassets */; };
+		TO1LE0000000000000000010 /* ToileCore in Frameworks */ = {isa = PBXBuildFile; productRef = TO1LE0000000000000000012 /* ToileCore */; };
+		TO1LE0000000000000000011 /* ToileCore in Frameworks */ = {isa = PBXBuildFile; productRef = TO1LE0000000000000000013 /* ToileCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		TO1LE0000000000000000001 /* ToileApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToileApp.swift; sourceTree = "<group>"; };
+		TO1LE0000000000000000002 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
+		TO1LE0000000000000000003 /* MeasurementBlockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeasurementBlockView.swift; sourceTree = "<group>"; };
+		TO1LE0000000000000000004 /* HandoutDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HandoutDetailView.swift; sourceTree = "<group>"; };
+		TO1LE0000000000000000005 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		TO1LE0000000000000000014 /* Toile.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Toile.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		TO1LE0000000000000000015 /* Toile iOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Toile iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		TO1LE000000000000000001B /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				TO1LE0000000000000000010 /* ToileCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		TO1LE000000000000000001E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				TO1LE0000000000000000011 /* ToileCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		TO1LE0000000000000000017 = {
+			isa = PBXGroup;
+			children = (
+				TO1LE0000000000000000018 /* ToileApp */,
+				TO1LE0000000000000000019 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		TO1LE0000000000000000018 /* ToileApp */ = {
+			isa = PBXGroup;
+			children = (
+				TO1LE0000000000000000001 /* ToileApp.swift */,
+				TO1LE0000000000000000002 /* LibraryView.swift */,
+				TO1LE0000000000000000003 /* MeasurementBlockView.swift */,
+				TO1LE0000000000000000004 /* HandoutDetailView.swift */,
+				TO1LE0000000000000000005 /* Assets.xcassets */,
+			);
+			path = ToileApp;
+			sourceTree = "<group>";
+		};
+		TO1LE0000000000000000019 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				TO1LE0000000000000000014 /* Toile.app */,
+				TO1LE0000000000000000015 /* Toile iOS.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		TO1LE0000000000000000020 /* Toile */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = TO1LE0000000000000000024 /* Build configuration list for PBXNativeTarget "Toile" */;
+			buildPhases = (
+				TO1LE000000000000000001A /* Sources */,
+				TO1LE000000000000000001B /* Frameworks */,
+				TO1LE000000000000000001C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Toile;
+			packageProductDependencies = (
+				TO1LE0000000000000000012 /* ToileCore */,
+			);
+			productName = Toile;
+			productReference = TO1LE0000000000000000014 /* Toile.app */;
+			productType = "com.apple.product-type.application";
+		};
+		TO1LE0000000000000000021 /* Toile iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = TO1LE0000000000000000025 /* Build configuration list for PBXNativeTarget "Toile iOS" */;
+			buildPhases = (
+				TO1LE000000000000000001D /* Sources */,
+				TO1LE000000000000000001E /* Frameworks */,
+				TO1LE000000000000000001F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Toile iOS";
+			packageProductDependencies = (
+				TO1LE0000000000000000013 /* ToileCore */,
+			);
+			productName = "Toile iOS";
+			productReference = TO1LE0000000000000000015 /* Toile iOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		TO1LE0000000000000000022 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					TO1LE0000000000000000020 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					TO1LE0000000000000000021 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+				};
+			};
+			buildConfigurationList = TO1LE0000000000000000023 /* Build configuration list for PBXProject "ToileApp" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = TO1LE0000000000000000017;
+			packageReferences = (
+				TO1LE0000000000000000016 /* XCLocalSwiftPackageReference ".." */,
+			);
+			productRefGroup = TO1LE0000000000000000019 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				TO1LE0000000000000000020 /* Toile */,
+				TO1LE0000000000000000021 /* Toile iOS */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		TO1LE000000000000000001C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				TO1LE000000000000000000E /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		TO1LE000000000000000001F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				TO1LE000000000000000000F /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		TO1LE000000000000000001A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				TO1LE0000000000000000006 /* ToileApp.swift in Sources */,
+				TO1LE0000000000000000007 /* LibraryView.swift in Sources */,
+				TO1LE0000000000000000008 /* MeasurementBlockView.swift in Sources */,
+				TO1LE0000000000000000009 /* HandoutDetailView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		TO1LE000000000000000001D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				TO1LE000000000000000000A /* ToileApp.swift in Sources */,
+				TO1LE000000000000000000B /* LibraryView.swift in Sources */,
+				TO1LE000000000000000000C /* MeasurementBlockView.swift in Sources */,
+				TO1LE000000000000000000D /* HandoutDetailView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		TO1LE0000000000000000026 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		TO1LE0000000000000000027 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		TO1LE0000000000000000028 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tatul.toile;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		TO1LE0000000000000000029 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_HARDENED_RUNTIME = NO;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tatul.toile;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PROVISIONING_PROFILE_SPECIFIER = "";
+				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		TO1LE000000000000000002A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = P9PW244R72;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tatul.toile;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		TO1LE000000000000000002B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = P9PW244R72;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tatul.toile;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		TO1LE0000000000000000023 /* Build configuration list for PBXProject "ToileApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				TO1LE0000000000000000026 /* Debug */,
+				TO1LE0000000000000000027 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		TO1LE0000000000000000024 /* Build configuration list for PBXNativeTarget "Toile" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				TO1LE0000000000000000028 /* Debug */,
+				TO1LE0000000000000000029 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		TO1LE0000000000000000025 /* Build configuration list for PBXNativeTarget "Toile iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				TO1LE000000000000000002A /* Debug */,
+				TO1LE000000000000000002B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		TO1LE0000000000000000016 /* XCLocalSwiftPackageReference ".." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ..;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		TO1LE0000000000000000012 /* ToileCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ToileCore;
+		};
+		TO1LE0000000000000000013 /* ToileCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = ToileCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = TO1LE0000000000000000022 /* Project object */;
+}
