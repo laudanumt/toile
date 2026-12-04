@@ -880,15 +880,16 @@ struct LibraryView: View {
                                           @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             if let header {
-                Text(header).font(.toile(.footnote)).foregroundStyle(Color.secondary).padding(.horizontal, 32)
+                Text(header).font(.toile(.footnote)).foregroundStyle(Color.secondary).padding(.horizontal, 20)
             }
+            // Rows sit straight on the page colour: no card behind them and no lines
+            // between them, so the icons and names carry the list on their own. The
+            // rows' own inset lines their icons up with TOILE and PROJECTS above.
             VStack(alignment: .leading, spacing: 0) { content() }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(DS.Palette.card,
-                            in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 4)
             if let footer {
-                Text(footer).font(.toile(.footnote)).foregroundStyle(Color.secondary).padding(.horizontal, 32)
+                Text(footer).font(.toile(.footnote)).foregroundStyle(Color.secondary).padding(.horizontal, 20)
             }
         }
     }
