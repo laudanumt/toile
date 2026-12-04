@@ -116,6 +116,11 @@ struct ToileApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(library: $library, startupError: $startupError)
+                #if os(iOS)
+                // The app background reaches the screen edges, so pulling a page past
+                // its end shows the same tone, not a white band.
+                .background(DS.Palette.background.ignoresSafeArea())
+                #endif
                 .task {
                     adoptCoursesAsTags()
                     guard library == nil else { return }

@@ -51,6 +51,50 @@ public enum DS {
     public static let readableWidth: CGFloat = 760
     /// Inner padding of sheets and the Settings window.
     public static let sheetPadding: CGFloat = 20
+
+    /// The app's two surface colours, each set once here and used everywhere, so no
+    /// screen can drift to its own shade.
+    public enum Palette {
+        /// Behind everything: pages, lists, the home screen. A soft grey-green
+        /// (#EEF0EF) in light mode; the system's own background in dark mode.
+        public static let background = Color(light: Color(red: 0xEE / 255, green: 0xF0 / 255, blue: 0xEF / 255),
+                                              dark: systemBackground)
+        /// Cards and blocks that sit on the background: white in light mode, so they
+        /// read as raised, as on Apple's grouped screens.
+        public static let card = Color(light: .white, dark: darkCard)
+
+        #if os(iOS)
+        private static let systemBackground = Color(uiColor: .systemBackground)
+        private static let darkCard = Color(uiColor: .secondarySystemGroupedBackground)
+        #else
+        private static let systemBackground = Color(nsColor: .windowBackgroundColor)
+        private static let darkCard = Color.white.opacity(0.06)
+        #endif
+    }
+}
+
+extension Color {
+    /// A colour that follows light and dark mode.
+    init(light: Color, dark: Color) {
+        #if os(iOS)
+        self.init(uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark ? UIColor(dark) : UIColor(light)
+        })
+        #else
+        self.init(nsColor: NSColor(name: nil) { appearance in
+            appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(dark) : NSColor(light)
+        })
+        #endif
+    }
+}
+
+extension View {
+    /// Puts the app background behind a screen and its lists. Lists draw their own
+    /// background unless told not to, so that is switched off for everything inside.
+    public func toileBackground() -> some View {
+        scrollContentBackground(.hidden)
+            .background(DS.Palette.background)
+    }
 }
 
 // MARK: - page
@@ -91,6 +135,7 @@ public struct PageColumn<Content: View>: View {
         }
         // Pages never scroll sideways; anything too wide wraps or narrows instead.
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .background(DS.Palette.background)
         .keyboardDismissal()
     }
 }

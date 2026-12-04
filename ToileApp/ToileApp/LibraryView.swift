@@ -230,9 +230,13 @@ struct LibraryView: View {
                 // Edit. It holds everything you can start from here: a handout, blank
                 // or from a template, and a project. The bottom bar is left to search.
                 ToolbarItem(placement: .topBarLeading) {
-                    Text("Toile")
+                    // A wordmark: capitals with a little air between them, the way
+                    // fashion labels set a name. VoiceOver still reads it as a word.
+                    Text("TOILE")
                         .font(.toile(.title).bold())
+                        .tracking(1.5)
                         .fixedSize()
+                        .accessibilityLabel("Toile")
                         .accessibilityAddTraits(.isHeader)
                 }
                 // A name, not a button: no glass capsule behind it.
@@ -309,6 +313,9 @@ struct LibraryView: View {
                 }
                 }
             }
+            // The app background behind every list in the middle column, set once here
+            // rather than in each list.
+            .toileBackground()
             .background(GeometryReader { geo in
                 Color.clear
                     .onAppear { listWidth = geo.size.width }
@@ -428,6 +435,7 @@ struct LibraryView: View {
             // Fill the pane first, or the bar attaches under whatever is in the
             // middle of it rather than to the bottom of the window.
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .toileBackground()
             // Things-style bar along the bottom of the page: add a block, add a
             // heading, bring in a file. Not shown for References, which are pictures.
             #if os(macOS)
@@ -855,7 +863,7 @@ struct LibraryView: View {
             }
             .padding(.vertical, 12)
         }
-        .background(Color(uiColor: .systemGroupedBackground))
+        .background(DS.Palette.background)
     }
 
     private func open(_ item: SidebarItem) {
@@ -882,7 +890,7 @@ struct LibraryView: View {
             }
             VStack(alignment: .leading, spacing: 0) { content() }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color(uiColor: .secondarySystemGroupedBackground),
+                .background(DS.Palette.card,
                             in: RoundedRectangle(cornerRadius: 26, style: .continuous))
                 .padding(.horizontal, 16)
             if let footer {
@@ -2472,7 +2480,7 @@ private struct PageBottomBar: View {
         }
         // The page's own colour, not nothing: without a backing the page scrolled
         // through the icons. Same tone as the page, so it still reads as one surface.
-        .background(.background)
+        .background(DS.Palette.background)
     }
 
     /// Every icon drawn the same way, so the menu's plus matches the buttons.
@@ -2626,7 +2634,7 @@ struct SheetPreview: View {
             }
         }
         .padding(DS.Space.l)
-        .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: DS.Radius.card))
+        .background(DS.Palette.card, in: RoundedRectangle(cornerRadius: DS.Radius.card))
     }
 }
 
@@ -2775,7 +2783,7 @@ struct TablePreview: View {
         }
         .padding(DS.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: DS.Radius.card))
+        .background(DS.Palette.card, in: RoundedRectangle(cornerRadius: DS.Radius.card))
     }
 }
 
@@ -2794,7 +2802,7 @@ struct PatternCardPreview: View {
             HStack(spacing: DS.Space.m) { box("Notes", height: 70); box("Swatches", height: 70) }
         }
         .padding(DS.Space.l)
-        .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: DS.Radius.card))
+        .background(DS.Palette.card, in: RoundedRectangle(cornerRadius: DS.Radius.card))
     }
 
     private func lines(_ labels: [String]) -> some View {

@@ -61,7 +61,7 @@ struct MeasurementBlockView: View {
             footer
         }
         .padding(DS.Space.l)
-        .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: DS.Radius.card))
+        .background(DS.Palette.card, in: RoundedRectangle(cornerRadius: DS.Radius.card))
         .onAppear(perform: load)
         .onChange(of: focusedRow) { previous, _ in
             // Clicking into another field, or anywhere else, commits what you typed.
@@ -651,7 +651,7 @@ struct TableBlockView: View {
             .controlSize(.small)
         }
         .padding(DS.Space.l)
-        .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: DS.Radius.card))
+        .background(DS.Palette.card, in: RoundedRectangle(cornerRadius: DS.Radius.card))
         .onAppear {
             table = block.table ?? TableData(columns: [.init("Item"), .init("Amount", numeric: true)], emptyRows: 3)
             loaded = true
@@ -815,7 +815,7 @@ struct PatternCardBlockView: View {
             pair(panel("Notes") { notesList }, panel("Swatches") { pictures(.swatches, card.swatches) })
         }
         .padding(DS.Space.l)
-        .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: DS.Radius.card))
+        .background(DS.Palette.card, in: RoundedRectangle(cornerRadius: DS.Radius.card))
         .onAppear {
             #if DEBUG
             DemoLog.write("card appear: state=\(card.sketches.count) saved=\(block.card?.sketches.count ?? -1) loaded=\(loaded)")
@@ -1404,7 +1404,7 @@ struct LooksBoardView: View {
             .controlSize(.small)
         }
         .padding(DS.Space.l)
-        .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: DS.Radius.card))
+        .background(DS.Palette.card, in: RoundedRectangle(cornerRadius: DS.Radius.card))
         .onAppear {
             board = block.looks ?? LooksBoard(emptyLooks: 6)
             loaded = true
@@ -1485,7 +1485,8 @@ struct LooksBoardView: View {
                 .lineLimit(1...4)
         }
         .padding(10)
-        .background(.background, in: RoundedRectangle(cornerRadius: DS.Radius.card))
+        // The board itself is a card, so each look takes the page tone to stand apart.
+        .background(DS.Palette.background, in: RoundedRectangle(cornerRadius: DS.Radius.card))
     }
 
     private func stageColor(_ stage: LooksBoard.Stage) -> Color {
@@ -1596,7 +1597,7 @@ struct TimelineBlockView: View {
                 .controlSize(.small)
         }
         .padding(DS.Space.l)
-        .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: DS.Radius.card))
+        .background(DS.Palette.card, in: RoundedRectangle(cornerRadius: DS.Radius.card))
         .onAppear {
             plan = block.timeline ?? .standard()
             loaded = true

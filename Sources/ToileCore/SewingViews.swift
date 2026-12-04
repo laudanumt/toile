@@ -337,7 +337,7 @@ public struct SewingBlockView: View {
             }
         }
         .padding(DS.Space.m)
-        .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: DS.Radius.card))
+        .background(DS.Palette.card, in: RoundedRectangle(cornerRadius: DS.Radius.card))
     }
 
     @ViewBuilder private var choices: some View {

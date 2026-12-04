@@ -893,7 +893,7 @@ struct LinkCardView: View {
             }
         }
         .padding(12)
-        .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: 8))
+        .background(DS.Palette.card, in: RoundedRectangle(cornerRadius: 8))
     }
 
     private var symbol: String {
@@ -978,7 +978,7 @@ struct AttachmentCardView: View {
                 Spacer(minLength: 44)
             }
             .padding(12)
-            .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: 8))
+            .background(DS.Palette.card, in: RoundedRectangle(cornerRadius: 8))
             .contentShape(RoundedRectangle(cornerRadius: 8))
         }
         .buttonStyle(.plain)
@@ -1092,7 +1092,7 @@ struct RichTextBlockEditor: View {
         }
         // The same card as a measurement block, so the page reads as one set of blocks.
         .padding(DS.Space.l)
-        .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: DS.Radius.card))
+        .background(DS.Palette.card, in: RoundedRectangle(cornerRadius: DS.Radius.card))
         .onHover { showingControls = $0 }
         // The panel, the keyboard bar and the Format menu find this block through here.
         .focusedValue(\.textFormatter, formatter)
