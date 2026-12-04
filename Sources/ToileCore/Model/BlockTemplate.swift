@@ -20,6 +20,8 @@ public final class BlockTemplate {
     public var cardData: Data?
     /// An encoded LooksBoard, for a saved looks board.
     public var looksData: Data?
+    /// An encoded CollectionTimeline, for a saved timeline.
+    public var timelineData: Data?
     public var createdAt: Date = Date()
     /// In the Trash when set. Optional, so the store stays CloudKit-safe.
     public var deletedAt: Date?
@@ -39,6 +41,7 @@ public final class BlockTemplate {
         self.tableData = block.tableData
         self.cardData = block.cardData
         self.looksData = block.looksData
+        self.timelineData = block.timelineData
         self.createdAt = Date()
         if var sheet = block.sheet {
             if clearingNumbers {
@@ -72,6 +75,7 @@ public final class BlockTemplate {
         block.tableData = tableData
         block.cardData = cardData
         block.looksData = looksData
+        block.timelineData = timelineData
         return block
     }
 

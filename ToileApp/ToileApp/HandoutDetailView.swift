@@ -317,6 +317,9 @@ struct HandoutDetailView: View {
         if kind == .looks {
             new.looks = LooksBoard(emptyLooks: 6)
         }
+        if kind == .timeline {
+            new.timeline = .standard()
+        }
         new.handout = handout
         context.insert(new)
         apply(BlockOrdering.insert(handout.orderedBlocks.map(\.id).filter { $0 != new.id },
@@ -559,6 +562,18 @@ enum HandoutExport {
                 (label: look.name, value: look.stage.title, note: look.notes.isEmpty ? nil : look.notes)
             }
             return [.table(title: "Looks \u{2014} \(board.summary)", rows: rows)]
+        case .timeline:
+            guard let plan = block.timeline, !plan.steps.isEmpty else { return [] }
+            let dates = plan.dueDates()
+            let rows = plan.steps.map { step in
+                (label: step.title,
+                 value: dates[step.id].map { $0.formatted(date: .abbreviated, time: .omitted) } ?? "\u{2014}",
+                 note: Optional(plan.status(of: step)))
+            }
+            let title = plan.deadline.map {
+                "Timeline \u{2014} deadline \($0.formatted(date: .abbreviated, time: .omitted))"
+            } ?? "Timeline"
+            return [.table(title: title, rows: rows)]
         case .sewing:
             guard let id = block.sewingID,
                   let order = try? context.fetch(FetchDescriptor<SewingOrder>(predicate: #Predicate { $0.id == id })).first
@@ -650,7 +665,7 @@ struct BlockRow: View {
             // already has a row of controls there, so its ⋯ is part of that row.
             .overlay(alignment: .topTrailing) {
                 // These carry their own ⋯ inside their header.
-                if ![.measurements, .table, .patternCard, .sewing, .looks].contains(block.kind) {
+                if ![.measurements, .table, .patternCard, .sewing, .looks, .timeline].contains(block.kind) {
                     controls
                         .padding(block.kind == .text ? DS.Space.s : 0)
                         .opacity(controlsShown ? 1 : 0)
@@ -735,6 +750,9 @@ struct BlockRow: View {
 
         case .looks:
             LooksBoardView(block: block, library: library, blockMenu: AnyView(menuItems), onEdit: onEdit)
+
+        case .timeline:
+            TimelineBlockView(block: block, blockMenu: AnyView(menuItems), onEdit: onEdit)
         }
     }
 
@@ -769,6 +787,7 @@ struct BlockRow: View {
                 Button("Link", systemImage: "link") { onInsertBelow(.link) }
                 Button("Sewing Order", systemImage: "scissors") { onInsertBelow(.sewing) }
                 Button("Looks Board", systemImage: "square.grid.2x2") { onInsertBelow(.looks) }
+                Button("Timeline", systemImage: "calendar") { onInsertBelow(.timeline) }
                 Button("Image from a file\u{2026}", systemImage: "photo") { onInsertImage() }
                 Button("Divider", systemImage: "minus") { onInsertBelow(.divider) }
                 if !templates.isEmpty {

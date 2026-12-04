@@ -2378,6 +2378,7 @@ struct AddBlockMenuItems: View {
             Button("Table", systemImage: "tablecells") { request("table") }
             Button("Sewing Order", systemImage: "scissors") { request("sewing") }
             Button("Looks Board", systemImage: "square.grid.2x2") { request("looks") }
+            Button("Timeline", systemImage: "calendar") { request("timeline") }
         }
         .disabled(!canEdit)
         Divider()
@@ -2649,6 +2650,7 @@ struct TemplateDetailView: View {
         case .patternCard: return "scissors"
         case .sewing: return "checklist"
         case .looks: return "square.grid.2x2"
+        case .timeline: return "calendar"
         }
     }
 
@@ -2700,6 +2702,10 @@ struct TemplateDetailView: View {
         case .looks:
             Label(template.looksData.flatMap(LooksBoard.decode)?.summary ?? "A board of looks.",
                   systemImage: "square.grid.2x2")
+                .font(.toile(.body))
+                .foregroundStyle(Color.secondary)
+        case .timeline:
+            Label("Collection steps counted back from a deadline.", systemImage: "calendar")
                 .font(.toile(.body))
                 .foregroundStyle(Color.secondary)
         }

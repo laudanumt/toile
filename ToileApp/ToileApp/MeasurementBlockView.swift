@@ -1559,3 +1559,263 @@ struct LooksBoardView: View {
         }
     }
 }
+
+// MARK: - Timeline
+
+/// A collection's steps counted back from one deadline. Set the deadline and every
+/// step gets a date and a countdown; tap a date to fix it by hand, and the steps
+/// around it spread themselves again.
+struct TimelineBlockView: View {
+    @Bindable var block: Block
+    var blockMenu: AnyView? = nil
+    let onEdit: () -> Void
+
+    @Environment(\.isCompactWidth) private var compact
+    /// Edited here and written back, as the looks board does.
+    @State private var plan = CollectionTimeline.standard()
+    @State private var loaded = false
+    /// The step whose date is being picked.
+    @State private var pickingDateFor: UUID?
+    /// The set last switched to: new timelines start on it.
+    @AppStorage(TimelineDefaults.key) private var lastSet: String = CollectionTimeline.StandardSet.runway.rawValue
+
+    var body: some View {
+        let dates = plan.dueDates()
+        VStack(alignment: .leading, spacing: DS.Space.m) {
+            header
+            setSwitch
+            deadlineRow
+            VStack(spacing: 0) {
+                ForEach(Array(plan.steps.enumerated()), id: \.element.id) { index, step in
+                    if index > 0 { Divider() }
+                    row(step, due: dates[step.id], isFirst: index == 0, isLast: index == plan.steps.count - 1)
+                }
+            }
+            Button { plan.addStep() } label: { Label("Add Step", systemImage: "plus") }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+        }
+        .padding(DS.Space.l)
+        .background(.quaternary.opacity(0.25), in: RoundedRectangle(cornerRadius: DS.Radius.card))
+        .onAppear {
+            plan = block.timeline ?? .standard()
+            loaded = true
+        }
+        .onChange(of: plan) { _, new in
+            guard loaded, new != block.timeline else { return }
+            block.timeline = new
+            onEdit()
+        }
+        .sheet(isPresented: Binding(get: { pickingDateFor != nil },
+                                    set: { if !$0 { pickingDateFor = nil } })) {
+            if let id = pickingDateFor {
+                StepDateSheet(title: plan.steps.first { $0.id == id }?.title ?? "Step",
+                              date: plan.dueDates()[id] ?? plan.deadline ?? Date(),
+                              isManual: plan.steps.first { $0.id == id }?.manualDate != nil,
+                              onSet: { date in update(id) { $0.manualDate = date } },
+                              onAuto: { update(id) { $0.manualDate = nil } })
+            }
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "calendar").foregroundStyle(.secondary)
+            Text("Timeline").font(.toile(.headline))
+            Spacer()
+            Menu {
+                Button("Add Step", systemImage: "plus") { plan.addStep() }
+                if let blockMenu {
+                    Divider()
+                    blockMenu
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .frame(width: 18, height: 18)
+                    #if os(iOS)
+                    .foregroundStyle(Color.secondary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                    #endif
+            }
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help("More")
+        }
+    }
+
+    /// Runway or Brand. Each keeps its own steps, so switching loses nothing.
+    private var setSwitch: some View {
+        Picker("Steps", selection: Binding(get: { plan.showing }, set: { set in
+            plan.showing = set
+            lastSet = set.rawValue
+        })) {
+            ForEach(CollectionTimeline.StandardSet.allCases) { set in
+                Text(set.shortTitle).tag(set)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .help("Runway: you make the garments. Brand: a factory produces them.")
+    }
+
+    /// The final deadline, and how long is left until it.
+    private var deadlineRow: some View {
+        HStack(spacing: DS.Space.s) {
+            if let deadline = plan.deadline {
+                DatePicker("Deadline", selection: Binding(get: { deadline },
+                                                          set: { plan.deadline = $0 }),
+                           displayedComponents: .date)
+                    .font(.toile(.body))
+                    .fixedSize()
+                let days = CollectionTimeline.daysLeft(until: deadline)
+                Text(CollectionTimeline.daysText(days))
+                    .font(.toile(.subheadline).bold())
+                    .foregroundStyle(days < 0 ? Color.red : Color.accentColor)
+                Spacer(minLength: 0)
+                Button("Clear", systemImage: "xmark.circle.fill") { plan.deadline = nil }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.tertiary)
+                    .help("Remove the deadline")
+            } else {
+                Button {
+                    // A starting guess: three months out, easy to change.
+                    plan.deadline = Calendar.current.date(byAdding: .month, value: 3, to: Date())
+                } label: {
+                    Label("Set Final Deadline", systemImage: "flag.checkered")
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                Text("Every step then gets its date.")
+                    .font(.toile(.footnote)).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func update(_ id: UUID, _ change: (inout CollectionTimeline.Step) -> Void) {
+        guard let i = plan.steps.firstIndex(where: { $0.id == id }) else { return }
+        change(&plan.steps[i])
+    }
+
+    private func row(_ step: CollectionTimeline.Step, due: Date?, isFirst: Bool, isLast: Bool) -> some View {
+        let title = Binding(get: { plan.steps.first { $0.id == step.id }?.title ?? "" },
+                            set: { text in update(step.id) { $0.title = text } })
+        let days = due.map { CollectionTimeline.daysLeft(until: $0) }
+        let late = !step.done && (days ?? 0) < 0
+
+        let dateButton = Button {
+            pickingDateFor = step.id
+        } label: {
+            HStack(spacing: 3) {
+                if step.manualDate != nil { Image(systemName: "pin.fill").font(.system(size: 9)) }
+                Text(due.map { $0.formatted(.dateTime.month(.abbreviated).day()) } ?? "No date")
+            }
+            .font(.toile(.subheadline))
+            .foregroundStyle(due == nil ? Color.secondary : Color.primary)
+        }
+        .buttonStyle(.plain)
+        .help(step.manualDate != nil ? "Set by hand. Tap to change." : "Worked out from the deadline. Tap to set by hand.")
+
+        let status = Text(plan.status(of: step))
+            .font(.toile(.footnote).bold())
+            .foregroundStyle(step.done ? Color.green : late ? Color.red : Color.secondary)
+
+        let menu = Menu {
+            if step.manualDate != nil {
+                Button("Reset to Auto", systemImage: "wand.and.stars") { update(step.id) { $0.manualDate = nil } }
+            }
+            Button("Move Up", systemImage: "arrow.up") { plan.move(step.id, by: -1) }.disabled(isFirst)
+            Button("Move Down", systemImage: "arrow.down") { plan.move(step.id, by: 1) }.disabled(isLast)
+            Button("Insert Step Below", systemImage: "plus") { plan.insertStep(after: step.id) }
+            Divider()
+            Button("Delete Step", systemImage: "trash", role: .destructive) { plan.delete(step.id) }
+        } label: {
+            Image(systemName: "ellipsis")
+                .foregroundStyle(Color.secondary)
+                .frame(width: 30, height: 30)
+                .contentShape(Rectangle())
+        }
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
+        .fixedSize()
+
+        return HStack(alignment: compact ? .top : .center, spacing: 10) {
+            Button { update(step.id) { $0.done.toggle() } } label: {
+                Image(systemName: step.done ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 20))
+                    .foregroundStyle(step.done ? Color.accentColor : Color.secondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(step.done ? "Mark as not done" : "Mark as done")
+            if compact {
+                // Narrow screens: the date and countdown under the name, never cut off.
+                VStack(alignment: .leading, spacing: 3) {
+                    TextField("Step", text: title)
+                        .textFieldStyle(.plain)
+                        .font(.toile(.body))
+                        .strikethrough(step.done, color: .secondary)
+                    HStack(spacing: 8) { dateButton; status }
+                }
+            } else {
+                TextField("Step", text: title)
+                    .textFieldStyle(.plain)
+                    .font(.toile(.body))
+                    .strikethrough(step.done, color: .secondary)
+                dateButton.frame(minWidth: 70, alignment: .trailing)
+                status.frame(minWidth: 96, alignment: .trailing)
+            }
+            Spacer(minLength: 0)
+            menu
+        }
+        .padding(.vertical, 8)
+    }
+}
+
+/// Picking one step's date by hand, with the way back to the worked-out one.
+private struct StepDateSheet: View {
+    let title: String
+    @State var date: Date
+    let isManual: Bool
+    let onSet: (Date) -> Void
+    let onAuto: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    init(title: String, date: Date, isManual: Bool, onSet: @escaping (Date) -> Void, onAuto: @escaping () -> Void) {
+        self.title = title
+        _date = State(initialValue: date)
+        self.isManual = isManual
+        self.onSet = onSet
+        self.onAuto = onAuto
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: DS.Space.m) {
+                DatePicker(title, selection: $date, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                if isManual {
+                    Button("Reset to Auto", systemImage: "wand.and.stars") { onAuto(); dismiss() }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding()
+            .navigationTitle(title)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Set") { onSet(date); dismiss() }.bold()
+                }
+            }
+        }
+        #if os(iOS)
+        .presentationDetents([.medium, .large])
+        #else
+        .frame(minWidth: 340, minHeight: 420)
+        #endif
+    }
+}

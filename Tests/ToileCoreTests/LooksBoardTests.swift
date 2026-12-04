@@ -50,13 +50,11 @@ final class LooksBoardTests: XCTestCase {
 
     func testCollectionPlanPage() {
         let blocks = PageTemplates.collection.makeBlocks()
-        XCTAssertEqual(blocks.map(\.kind), [.text, .heading, .image, .image, .looks, .table, .table])
+        XCTAssertEqual(blocks.map(\.kind), [.text, .heading, .image, .image, .looks, .table, .timeline])
         XCTAssertEqual(blocks[4].looks?.looks.count, 6)
         XCTAssertEqual(blocks[5].caption, "Fabrics")
         XCTAssertEqual(blocks[5].table?.columns.map(\.title), ["Fabric", "Content", "Supplier", "Price"])
-        XCTAssertEqual(blocks[6].caption, "Timeline")
-        XCTAssertEqual(blocks[6].table?.rows.map { $0.cells[0] },
-                       ["Research", "Sketches", "Patterns", "Toiles", "Samples", "Photoshoot"])
+        XCTAssertEqual(blocks[6].timeline?.steps.count, 6)
         XCTAssertEqual(PageTemplates.collection.newTitle(), "Collection")
     }
 

@@ -80,6 +80,18 @@ struct ToileApp: App {
                 board.handout = handout
                 context.insert(board)
             }
+            // `-uiDemoTimeline` puts a timeline first: started three weeks ago, due in
+            // six weeks, first step done and one date set by hand.
+            if CommandLine.arguments.contains("-uiDemoTimeline") {
+                let block = Block(kind: .timeline, order: -3)
+                var plan = CollectionTimeline.standard(start: Calendar.current.date(byAdding: .day, value: -21, to: Date())!)
+                plan.deadline = Calendar.current.date(byAdding: .day, value: 42, to: Date())
+                plan.steps[0].done = true
+                plan.steps[2].manualDate = Calendar.current.date(byAdding: .day, value: 2, to: Date())
+                block.timeline = plan
+                block.handout = handout
+                context.insert(block)
+            }
             handout.reindex()
             return
         }

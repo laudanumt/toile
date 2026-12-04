@@ -20,6 +20,7 @@ public struct BlockClip: Codable, Equatable, Sendable {
         /// A sewing block points at its garment; a pasted copy shows the same one.
         public var sewingID: UUID?
         public var looksData: Data?
+        public var timelineData: Data?
     }
 
     public var entries: [Entry]
@@ -32,7 +33,7 @@ public struct BlockClip: Codable, Equatable, Sendable {
             Entry(kindRaw: $0.kindRaw, text: $0.text, richTextData: $0.richTextData,
                   sheetData: $0.sheetData, urlString: $0.urlString, caption: $0.caption,
                   assetID: $0.assetID, tableData: $0.tableData, cardData: $0.cardData,
-                  sewingID: $0.sewingID, looksData: $0.looksData)
+                  sewingID: $0.sewingID, looksData: $0.looksData, timelineData: $0.timelineData)
         }
     }
 
@@ -50,6 +51,7 @@ public struct BlockClip: Codable, Equatable, Sendable {
             block.cardData = entry.cardData
             block.sewingID = entry.sewingID
             block.looksData = entry.looksData
+            block.timelineData = entry.timelineData
             return block
         }
     }
@@ -85,6 +87,8 @@ public struct BlockClip: Codable, Equatable, Sendable {
                 return "Sewing order"
             case .looks:
                 return block.looks?.plainText
+            case .timeline:
+                return block.timeline?.plainText()
             case .table:
                 return block.table.map { [block.caption, $0.plainText].compactMap { $0 }.joined(separator: "\n") }
             case .text:

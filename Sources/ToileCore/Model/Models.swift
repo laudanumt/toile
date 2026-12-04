@@ -23,6 +23,7 @@ public enum BlockKind: String, Codable, CaseIterable, Sendable {
     case patternCard    // a whole pattern card, laid out like the printed form
     case sewing         // a garment's sewing order, ticked off step by step
     case looks          // a collection's looks, each at its stage
+    case timeline       // a collection's steps, counted back from a deadline
 
     public var label: String {
         switch self {
@@ -38,6 +39,7 @@ public enum BlockKind: String, Codable, CaseIterable, Sendable {
         case .patternCard: return "Pattern card"
         case .sewing: return "Sewing order"
         case .looks: return "Looks board"
+        case .timeline: return "Timeline"
         }
     }
 }
@@ -187,6 +189,8 @@ public final class Block {
     public var sewingID: UUID?
     /// An encoded LooksBoard, for looks board blocks.
     public var looksData: Data?
+    /// An encoded CollectionTimeline, for timeline blocks.
+    public var timelineData: Data?
 
     public var handout: Handout?
 
@@ -221,6 +225,12 @@ public final class Block {
     public var card: PatternCard? {
         get { cardData.flatMap(PatternCard.decode) }
         set { cardData = newValue?.encoded() }
+    }
+
+    /// The timeline, decoded. Setting it encodes straight back.
+    public var timeline: CollectionTimeline? {
+        get { timelineData.flatMap(CollectionTimeline.decode) }
+        set { timelineData = newValue?.encoded() }
     }
 
     /// The looks board, decoded. Setting it encodes straight back.

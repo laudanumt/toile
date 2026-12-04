@@ -63,12 +63,8 @@ public struct PageTemplate: Identifiable, Hashable, Sendable {
                 $0.table = TableData(columns: [.init("Fabric"), .init("Content"), .init("Supplier"),
                                                .init("Price", numeric: true)], emptyRows: 3)
             }
-            add(.table) {
-                $0.caption = "Timeline"
-                $0.table = TableData(columns: [.init("Milestone"), .init("Date"), .init("Done")],
-                                     rows: ["Research", "Sketches", "Patterns", "Toiles", "Samples", "Photoshoot"]
-                                        .map { .init([$0, "", ""]) })
-            }
+            // Set the final deadline and every step gets its date and a countdown.
+            add(.timeline) { $0.timeline = .standard() }
         default:
             break
         }
