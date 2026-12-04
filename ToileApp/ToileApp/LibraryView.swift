@@ -790,18 +790,15 @@ struct LibraryView: View {
                 if !inboxLinks.isEmpty || !inboxHandouts.isEmpty {
                     homeGroup(header: "Inbox", footer: "Drag onto a section, or touch and hold to file.") {
                         ForEach(Array(inboxLinks.enumerated()), id: \.element.id) { index, item in
-                            if index > 0 { homeDivider }
                             InboxHomeRow(link: item).homeRowPadding()
                         }
                         ForEach(Array(inboxHandouts.enumerated()), id: \.element.id) { index, handout in
-                            if index > 0 || !inboxLinks.isEmpty { homeDivider }
                             InboxHomeRow(handout: handout) { openFromHome(handout) }.homeRowPadding()
                         }
                     }
                 }
                 homeGroup {
                     ForEach(Array(mainSections.enumerated()), id: \.element) { index, item in
-                        if index > 0 { homeDivider }
                         HomeDropRow(isSelected: selection == .builtin(item),
                                     onTap: { open(.builtin(item)) },
                                     onDrop: { file($0, into: .builtin(item)) }) {
@@ -827,8 +824,7 @@ struct LibraryView: View {
                         if projectsExpanded {
                             homeGroup {
                                 ForEach(Array(projects.enumerated()), id: \.element.id) { index, project in
-                                    if index > 0 { homeDivider }
-                                    HomeDropRow(isSelected: selection == .project(project.id),
+                                            HomeDropRow(isSelected: selection == .project(project.id),
                                                 onTap: { open(.project(project.id)) },
                                                 onDrop: { file($0, into: .project(project.id)) }) {
                                         sidebarRow(project.name, count: project.handoutCount) { projectIcon(project) }
@@ -874,10 +870,6 @@ struct LibraryView: View {
     private func nudge(_ project: Project, by step: Int) {
         guard let index = projects.firstIndex(where: { $0.id == project.id }) else { return }
         moveProjects(from: IndexSet(integer: index), to: step > 0 ? index + 2 : index - 1)
-    }
-
-    private var homeDivider: some View {
-        Divider().padding(.leading, 60)
     }
 
     /// A rounded card of rows, with an optional caption above and below, matching
