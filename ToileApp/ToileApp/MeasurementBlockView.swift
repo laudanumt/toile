@@ -631,6 +631,8 @@ struct MeasurementBlockView: View {
                 Button { insertIntoFormula(sign.inserted) } label: {
                     Text(sign.shown)
                         .font(.system(size: 17, weight: .medium))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, minHeight: 34)
                         .contentShape(Rectangle())
                 }
@@ -645,10 +647,16 @@ struct MeasurementBlockView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Delete")
+            // Done keeps its own width. The signs share what is left, so a narrow
+            // phone shrinks them rather than truncating the one way out of here.
             Button("Done") { finishEditingFormula() }
                 .font(.toile(.callout).weight(.semibold))
                 .buttonStyle(.plain)
                 .padding(.horizontal, 10)
+                .frame(minHeight: 34)
+                .contentShape(Rectangle())
+                .fixedSize()
+                .layoutPriority(1)
         }
     }
 
