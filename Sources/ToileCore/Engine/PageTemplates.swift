@@ -65,6 +65,64 @@ public struct PageTemplate: Identifiable, Hashable, Sendable {
             }
             // Set the final deadline and every step gets its date and a countdown.
             add(.timeline) { $0.timeline = .standard() }
+        case PageTemplates.maleChart.id:
+            // A reference, not a worksheet: the figures are as printed on the
+            // card, including the two that do not follow their own grading.
+            add(.text) {
+                $0.text = "Mature male, regular 5\'8\". Ease not included. Graded 2\" between sizes."
+            }
+            add(.table) {
+                $0.caption = "Mature male measurement chart \u{2014} regular 5\'8\""
+                $0.table = TableData(columns: [
+                    .init("Measurement"), .init("36"), .init("38"),
+                    .init("40"), .init("42"), .init("44")
+                ], rows: [
+                    .init(["CIRCUMFERENCE", "", "", "", "", ""]),
+                    .init(["Chest", "38", "40", "42", "44", "46"]),
+                    .init(["Waist", "32", "34", "36", "38", "40"]),
+                    .init(["Hip", "39", "41", "43", "45", "47"]),
+                    .init(["Full length — back", "17 3/8", "18 3/4", "18 1/8", "18 1/2", "18 7/8"]),
+                    .init(["Full length — front", "16 1/4", "16 5/8", "17", "17 3/8", "17 3/4"]),
+                    .init(["Center length — back", "16 1/2", "16 3/4", "17", "17 1/4", "17 1/2"]),
+                    .init(["Center length — front", "13 7/8", "14 1/8", "14 3/8", "14 5/8", "14 7/8"]),
+                    .init(["Across shoulder — back", "8 5/8", "8 7/8", "9 1/8", "9 3/8", "9 5/8"]),
+                    .init(["Across shoulder — front", "8 1/4", "8 1/2", "8 3/4", "9", "9 1/4"]),
+                    .init(["Shoulder slope — back", "16 3/16", "16 5/8", "17 1/16", "17 1/2", "17 15/16"]),
+                    .init(["Shoulder slope — front", "16 15/16", "17 3/8", "17 13/16", "18 1/4", "18 11/16"]),
+                    .init(["Across back", "8", "8 1/4", "8 1/2", "8 3/4", "9"]),
+                    .init(["Across chest, front", "7 1/2", "7 3/4", "8", "8 1/4", "8 1/2"]),
+                    .init(["Shoulder length", "6", "6 1/8", "6 1/4", "6 3/8", "6 1/2"]),
+                    .init(["Waist arc — back", "8", "8 1/4", "8 1/2", "8 3/4", "9"]),
+                    .init(["Waist arc — front", "8 1/4", "8 3/4", "9", "9 1/4", "9 1/2"]),
+                    .init(["Seat depth", "7 1/2", "7 3/4", "8", "8 1/4", "8 1/2"]),
+                    .init(["Back neck", "2 7/8", "3", "3 1/8", "3 1/4", "3 3/8"]),
+                    .init(["LEG", "", "", "", "", ""]),
+                    .init(["Thigh", "22", "23 1/4", "24 1/2", "25 3/4", "27"]),
+                    .init(["Knee", "15", "15 1/2", "16", "16 1/2", "17"]),
+                    .init(["Calf", "14", "14 1/2", "15", "15 1/2", "16"]),
+                    .init(["LENGTH", "", "", "", "", ""]),
+                    .init(["Ankle", "9", "9 1/2", "10", "10 1/2", "11"]),
+                    .init(["Waist to ankle", "37 1/2", "37 3/4", "38", "38 1/4", "38 1/2"]),
+                    .init(["Waist to knee", "23", "23 1/4", "23 1/2", "23 3/4", "24"]),
+                    .init(["Waist to floor", "39 1/2", "39 3/4", "41", "41 1/4", "41 1/2"]),
+                    .init(["Trunk (total)", "61 1/2", "63 1/2", "65 1/2", "66 7/8", "68 1/4"]),
+                    .init(["Crotch length", "25 3/4", "27", "28", "29", "30"]),
+                    .init(["Crotch depth (rise)", "9 3/4", "10 1/8", "10 1/2", "10 3/4", "11"]),
+                ])
+            }
+            add(.heading) { $0.text = "Notes" }
+            add(.text) {
+                $0.text = """
+                As printed, two rows do not follow their own grading.
+
+                Full length \u{2014} back reads 18 3/4 at size 38, between 17 3/8 and 18 1/8, so it \
+                falls back a size. Every other size steps by 3/8, which would make it 17 3/4.
+
+                Waist arc \u{2014} front steps 1/2 from 36 to 38 and 1/4 after; waist to floor jumps \
+                1 1/4 at size 40; trunk and crotch depth change their step halfway. Check these \
+                against your own copy before drafting from them.
+                """
+            }
         default:
             break
         }
@@ -85,5 +143,10 @@ public enum PageTemplates {
         id: "collection", name: "Collection Plan", symbol: "square.grid.2x2",
         summary: "Concept and mood, a board of looks with each one's stage, fabrics and a timeline.")
 
-    public static let all: [PageTemplate] = [fitting, collection, patternCard]
+    public static let maleChart = PageTemplate(
+        id: "male-measurement-chart", name: "Measurement chart \u{2014} mature male",
+        symbol: "tablecells",
+        summary: "Standard sizes 36 to 44, regular 5\'8\": circumference, leg and length measurements.")
+
+    public static let all: [PageTemplate] = [fitting, collection, patternCard, maleChart]
 }
