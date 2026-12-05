@@ -30,6 +30,21 @@ struct ToileApp: App {
 
     static var syncProblem: String?
 
+    /// The iCloud container the store is mirrored to. It has to match the one in
+    /// every target's entitlements; the account check asks about this one by name
+    /// rather than guessing a default.
+    static let cloudContainer = "iCloud.com.tatul.toile"
+
+    /// Keeps `syncProblem` true to what iCloud is actually doing, rather than to
+    /// whether the store opened.
+    static func watchSync() {
+        SyncMonitor.shared.onChange = { message in
+            Self.syncProblem = message
+            NotificationCenter.default.post(name: .toileSyncChanged, object: nil)
+        }
+        SyncMonitor.shared.start(containerIdentifier: Self.cloudContainer)
+    }
+
     init() {
         // macOS only opens the app's sandbox to Apple's iCloud service when the app
         // links CloudKit itself. SwiftData uses CloudKit only indirectly, so without
@@ -102,6 +117,11 @@ struct ToileApp: App {
             // every device signed into the same Apple Account.
             let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .automatic)
             container = try ModelContainer(for: schema, configurations: configuration)
+            // Building the store succeeding proves only that the schema is legal.
+            // Everything that actually stops a device syncing — not signed in,
+            // iCloud off for Toile, storage full, no network — never reaches this
+            // line, so the watching happens separately.
+            Self.watchSync()
         } catch {
             // A library that cannot sync is still better than an app that will not
             // open — but it must say so. This fallback once hid a sync failure for
@@ -124,7 +144,19 @@ struct ToileApp: App {
                 .task {
                     adoptCoursesAsTags()
                     guard library == nil else { return }
-                    do { library = try LibraryStore() }
+                    do {
+                        let store = try LibraryStore()
+                        library = store
+                        // The store falls back to a local folder when iCloud Drive
+                        // is not available, which keeps the app usable but means
+                        // imported files never leave this device. That used to
+                        // happen in silence; now it says so, because "my files are
+                        // not on my iPad" looks identical to a database that is not
+                        // syncing, and the two have different cures.
+                        if !store.isUsingiCloud {
+                            SyncMonitor.shared.reportFilesAreLocalOnly()
+                        }
+                    }
                     catch { startupError = error.localizedDescription }
                 }
         }
@@ -152,12 +184,7 @@ struct ToileApp: App {
         }
         #if os(macOS)
         Settings {
-            TabView {
-                FontSettingsView()
-                    .tabItem { Label("Fonts", systemImage: "textformat") }
-                IconSettingsView()
-                    .tabItem { Label("Icons", systemImage: "square.grid.2x2") }
-            }
+            FontSettingsView()
         }
         #endif
     }
@@ -220,6 +247,9 @@ extension Notification.Name {
     /// Carries what to add from the bottom bar: a block kind's raw value, or
     /// "measurements:<template id>", "image", "pasteImage".
     static let toileAddBlockRequested = Notification.Name("toileAddBlockRequested")
+    /// iCloud started or stopped carrying the library. Sent so a view showing
+    /// `ToileApp.syncProblem` can redraw when the answer changes after launch.
+    static let toileSyncChanged = Notification.Name("toileSyncChanged")
 }
 
 struct RootView: View {
