@@ -185,6 +185,7 @@ struct LibraryView: View {
     @State private var listWidth: CGFloat = 220
     @AppStorage("librarySortField") private var sortField: LibrarySort = .dateModified
     @AppStorage("librarySortAscending") private var sortAscending = false
+    @AppStorage(ListViewModes.storageKey) private var viewModes = ""
     @AppStorage(SectionIconStyle.storageKey) private var iconStyle: SectionIconStyle = .mix
     @AppStorage(HomeTextStyle.storageKey) private var textStyle: HomeTextStyle = .things
 
@@ -285,20 +286,13 @@ struct LibraryView: View {
                     }
                     .accessibilityLabel("More")
                 }
-                ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        newHandoutItems(run: newHandoutFromHome)
-                        Divider()
-                        Button { showingNewProject = true } label: {
-                            Label("New Project", systemImage: "folder.badge.plus")
-                        }
-                    } label: {
-                        Image(systemName: "plus")
+                BottomAddButton(search: true) {
+                    newHandoutItems(run: newHandoutFromHome)
+                    Divider()
+                    Button { showingNewProject = true } label: {
+                        Label("New Project", systemImage: "folder.badge.plus")
                     }
-                    .accessibilityLabel("New")
                 }
-                DefaultToolbarItem(kind: .search, placement: .bottomBar)
             }
             #else
             .safeAreaInset(edge: .bottom) {
@@ -328,15 +322,17 @@ struct LibraryView: View {
                 } else {
                 switch selection {
                 case .builtin(.inbox):
-                    InboxListView(search: search, selection: $selectedHandout)
+                    InboxListView(search: search, selection: $selectedHandout,
+                                  mode: viewMode, onOpen: openCard, library: library)
                 case .builtin(.videos):
-                    TutorialsListView(library: library, search: search)
+                    TutorialsListView(library: library, search: search, mode: viewMode)
                 case .builtin(.references):
                     ReferenceGridView(library: library, search: search, projectID: nil,
                                       sort: sortField, ascending: sortAscending,
                                       selection: $selectedReference)
                 case .builtin(.readLater):
-                    ReadLaterListView(search: search, sort: sortField, ascending: sortAscending, place: .readLater)
+                    ReadLaterListView(search: search, sort: sortField, ascending: sortAscending, place: .readLater,
+                                      mode: viewMode)
                 case .builtin(.templates):
                     TemplateListView(search: search, selection: $selectedTemplate, builtIn: $selectedBuiltIn,
                                      page: $selectedPageTemplate)
@@ -347,11 +343,11 @@ struct LibraryView: View {
                 case .project(let id):
                     HandoutListView(search: search, projectID: id, library: library,
                                     sort: sortField, ascending: sortAscending,
-                                    selection: $selectedHandout)
+                                    selection: $selectedHandout, mode: viewMode, onOpen: openCard)
                 case .builtin(.handouts), nil:
                     HandoutListView(search: search, projectID: nil, library: library,
                                     sort: sortField, ascending: sortAscending,
-                                    selection: $selectedHandout)
+                                    selection: $selectedHandout, mode: viewMode, onOpen: openCard)
                 }
                 }
             }
@@ -431,12 +427,15 @@ struct LibraryView: View {
                 // own apps: Back stays alone on the left.
                 // Two separate buttons, each in its own circle, as in Apple's apps:
                 // + makes something, the arrows change the order.
-                if selection != .builtin(.trash) && selection != .builtin(.templates) {
-                    ToolbarItem(placement: .topBarTrailing) { newItemButton }
-                }
+                // Sort (and View as) stay at the top right; + goes to the bottom
+                // right, beside search, where a thumb reaches it.
                 if showsSortMenu {
-                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     ToolbarItem(placement: .topBarTrailing) { sortMenu }
+                }
+                if selection != .builtin(.trash) && selection != .builtin(.templates) {
+                    BottomAddButton(search: true) { newItemMenuItems }
+                } else {
+                    DefaultToolbarItem(kind: .search, placement: .bottomBar)
                 }
                 #endif
             }
@@ -512,18 +511,13 @@ struct LibraryView: View {
                                 Label("More", systemImage: "ellipsis")
                             }
                         }
-                        ToolbarSpacer(.fixed, placement: .topBarTrailing)
                     }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Menu {
-                            AddBlockMenuItems(canEdit: selectedHandout != nil,
-                                              templates: liveTemplates,
-                                              onImport: importIntoPage,
-                                              onPhotos: { choosingPagePhotos = true },
-                                              clipboardVersion: clipboardVersion)
-                        } label: {
-                            Label("Add", systemImage: "plus")
-                        }
+                    BottomAddButton(search: false, label: "Add") {
+                        AddBlockMenuItems(canEdit: selectedHandout != nil,
+                                          templates: liveTemplates,
+                                          onImport: importIntoPage,
+                                          onPhotos: { choosingPagePhotos = true },
+                                          clipboardVersion: clipboardVersion)
                     }
                 }
             }
@@ -849,6 +843,9 @@ struct LibraryView: View {
                         }
                     }
                 }
+                // One line after Templates, as Things draws one between its groups,
+                // so the built-in sections read apart from the projects below.
+                Divider().padding(.horizontal, 20)
                 if !projects.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Button {
@@ -1106,11 +1103,24 @@ struct LibraryView: View {
     }
 
     /// A plus makes something new. Which thing depends on the section you are in.
-    @ViewBuilder
     private var newItemButton: some View {
         // Every + opens a short menu, and a blank text document is always the first
         // choice, whichever section you are in.
         Menu {
+            newItemMenuItems
+        } label: {
+            Label("New", systemImage: "plus")
+        }
+        // One button, no disclosure arrow beside it; tapping the plus opens the list.
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Make something new")
+    }
+
+    /// What + offers in the section you are in, shared by the Mac's toolbar button
+    /// and the iPhone and iPad bottom-right button.
+    @ViewBuilder
+    private var newItemMenuItems: some View {
             if selection == .builtin(.references) {
                 textDocumentItem
                 Button("Add References\u{2026}", systemImage: "photo.on.rectangle") { showingImporter = true }
@@ -1140,13 +1150,6 @@ struct LibraryView: View {
             } else {
                 newHandoutItems { $0() }
             }
-        } label: {
-            Label("New", systemImage: "plus")
-        }
-        // One button, no disclosure arrow beside it; tapping the plus opens the list.
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help("Make something new")
     }
 
     /// A new, empty text document, opened straight away. Made in Handouts, so from
@@ -1170,19 +1173,56 @@ struct LibraryView: View {
               selectedSewing == nil,
               selectedBuiltIn == nil, selectedPageTemplate == nil else { return false }
         switch selection {
-        case .builtin(.videos), .builtin(.trash), .builtin(.templates), .builtin(.sewing): return false
+        case .builtin(.trash), .builtin(.templates), .builtin(.sewing): return false
         default: return true
         }
     }
 
+    /// Where the List or Gallery choice is remembered: each section and project
+    /// keeps its own. Only lists of handouts and links can be shown as a gallery.
+    private var viewModeKey: String? {
+        switch selection {
+        case .builtin(.handouts), nil: return "handouts"
+        case .builtin(.inbox): return "inbox"
+        case .builtin(.readLater): return "readLater"
+        case .builtin(.videos): return "tutorials"
+        case .project(let id): return "project.\(id.uuidString)"
+        default: return nil
+        }
+    }
+
+    private var viewMode: ListViewMode {
+        viewModeKey.map { ListViewModes.mode(for: $0, in: viewModes) } ?? .list
+    }
+
+    /// A card was tapped: on an iPhone the page has to be pushed into view, which a
+    /// list row does by itself.
+    private func openCard(_ handout: Handout) {
+        compactColumn = .detail
+    }
+
     private var sortMenu: some View {
         Menu {
-            ForEach(LibrarySort.allCases) { option in
-                Button { choose(option) } label: { checked(option.title, icon: option.symbol, on: option == sortField) }
+            // As in Notes and Files: how the list looks first, then its order.
+            if let key = viewModeKey {
+                Section("View as") {
+                    ForEach(ListViewMode.allCases) { mode in
+                        Button {
+                            viewModes = ListViewModes.setting(mode, for: key, in: viewModes)
+                        } label: { checked(mode.title, icon: mode.symbol, on: mode == viewMode) }
+                    }
+                }
+                Divider()
             }
-            Divider()
-            Button { sortAscending = true } label: { checked("Ascending", icon: "arrow.up", on: sortAscending) }
-            Button { sortAscending = false } label: { checked("Descending", icon: "arrow.down", on: !sortAscending) }
+            // Tutorials keep the files' own order, so they offer View as alone.
+            if selection != .builtin(.videos) {
+                ForEach(LibrarySort.allCases) { option in
+                    Button { choose(option) } label: { checked(option.title, icon: option.symbol, on: option == sortField) }
+                }
+                Divider()
+                Button { sortAscending = true } label: { checked("Ascending", icon: "arrow.up", on: sortAscending) }
+                Button { sortAscending = false } label: { checked("Descending", icon: "arrow.down", on: !sortAscending) }
+            }
         } label: {
             // Apple's sort symbol, so it is not mistaken for a menu of everything.
             Label("Sort", systemImage: "line.3.horizontal.decrease.circle")
@@ -1435,17 +1475,29 @@ struct HandoutListView: View {
     let projectID: UUID?
     let library: LibraryStore
     @Binding var selection: Handout?
+    var mode: ListViewMode = .list
+    var onOpen: (Handout) -> Void = { _ in }
     @Environment(\.modelContext) private var context
     @State private var exportResult: String? = nil
     @State private var pdfToSave: PDFFile?
     @Query private var handouts: [Handout]
+    @Query(sort: \Project.order) private var projects: [Project]
+    /// The handouts waiting for a new project made from "New Project…".
+    @State private var movingToNewProject: [Handout] = []
+    /// iPhone and iPad: Select turns on ticks, and a bar at the bottom moves the
+    /// ticked handouts together.
+    @State private var isSelecting = false
+    @State private var picked: Set<UUID> = []
 
     init(search: String, projectID: UUID?, library: LibraryStore,
-         sort: LibrarySort, ascending: Bool, selection: Binding<Handout?>) {
+         sort: LibrarySort, ascending: Bool, selection: Binding<Handout?>,
+         mode: ListViewMode = .list, onOpen: @escaping (Handout) -> Void = { _ in }) {
         self.search = search
         self.projectID = projectID
         self.library = library
         self._selection = selection
+        self.mode = mode
+        self.onOpen = onOpen
         let order: SortOrder = ascending ? .forward : .reverse
         let sortBy: [SortDescriptor<Handout>]
         switch sort {
@@ -1478,11 +1530,76 @@ struct HandoutListView: View {
     }
 
     @ViewBuilder private var bodyContent: some View {
-        List(filtered, id: \.id, selection: Binding(
-            get: { selection?.id },
-            set: { id in selection = filtered.first { $0.id == id } }
-        )) { handout in
-            row(for: handout)
+        Group {
+            if mode == .gallery {
+                HandoutGallery(handouts: filtered, library: library, selectedID: selection?.id,
+                               onOpen: { handout in
+                                   selection = handout
+                                   onOpen(handout)
+                               },
+                               menu: { menu(for: $0) })
+            } else if isSelecting {
+                List(filtered, id: \.id, selection: $picked) { handout in
+                    ListRow(handout.title.isEmpty ? "Untitled" : handout.title,
+                            subtitle: handoutSubtitle(handout))
+                    .toileRow()
+                    .tag(handout.id)
+                }
+                #if os(iOS)
+                .environment(\.editMode, .constant(.active))
+                #endif
+            } else {
+                List(filtered, id: \.id, selection: Binding(
+                    get: { selection?.id },
+                    set: { id in selection = filtered.first { $0.id == id } }
+                )) { handout in
+                    row(for: handout)
+                }
+            }
+        }
+        #if os(iOS)
+        .toolbar {
+            if mode == .list && !filtered.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(isSelecting ? "Done" : "Select") {
+                        withAnimation {
+                            isSelecting.toggle()
+                            picked = []
+                        }
+                    }
+                    .fontWeight(isSelecting ? .semibold : .regular)
+                }
+            }
+            if isSelecting {
+                ToolbarItem(placement: .bottomBar) {
+                    Menu {
+                        moveItems(for: filtered.filter { picked.contains($0.id) })
+                    } label: {
+                        Label("Move to Project\u{2026}", systemImage: "folder")
+                            .labelStyle(.titleAndIcon)
+                    }
+                    .disabled(picked.isEmpty)
+                }
+                ToolbarSpacer(.flexible, placement: .bottomBar)
+                ToolbarItem(placement: .bottomBar) {
+                    Button("Move to Trash", systemImage: "trash", role: .destructive) {
+                        for handout in filtered where picked.contains(handout.id) { moveToTrash(handout) }
+                        picked = []
+                        isSelecting = false
+                    }
+                    .disabled(picked.isEmpty)
+                }
+            }
+        }
+        #endif
+        .sheet(isPresented: Binding(get: { !movingToNewProject.isEmpty },
+                                    set: { if !$0 { movingToNewProject = [] } })) {
+            ProjectSheet(project: nil) { name, symbol in
+                let project = Project(name: name, symbol: symbol, order: projects.count)
+                context.insert(project)
+                move(movingToNewProject, to: project)
+                movingToNewProject = []
+            }
         }
         .overlay {
             if filtered.isEmpty {
@@ -1518,18 +1635,62 @@ struct HandoutListView: View {
                 subtitle: handoutSubtitle(handout))
         .toileRow(selected: selection?.id == handout.id)
         .tag(handout.id)
-        .contextMenu {
-            RenameButton(handout.title) { renaming = $0 } apply: { handout.title = $0; handout.updatedAt = .now }
-            Button("Duplicate", systemImage: "plus.square.on.square") { duplicate(handout) }
-            Button("Export as PDF\u{2026}", systemImage: "square.and.arrow.up") {
-                switch HandoutExport.pdfFile(for: handout, library: library, context: context) {
-                case .success(let file): pdfToSave = file
-                case .failure(let error): exportResult = "Export failed: \(error.localizedDescription)"
+        .contextMenu { menu(for: handout) }
+        // Drag onto a project on the home screen or in the sidebar to file it there.
+        .draggable("handout:\(handout.id.uuidString)")
+    }
+
+    /// One menu for a handout, whether it is shown as a row or as a card.
+    @ViewBuilder
+    private func menu(for handout: Handout) -> some View {
+        RenameButton(handout.title) { renaming = $0 } apply: { handout.title = $0; handout.updatedAt = .now }
+        Menu("Move to Project", systemImage: "folder") { moveItems(for: [handout]) }
+        Button("Duplicate", systemImage: "plus.square.on.square") { duplicate(handout) }
+        Button("Export as PDF\u{2026}", systemImage: "square.and.arrow.up") {
+            switch HandoutExport.pdfFile(for: handout, library: library, context: context) {
+            case .success(let file): pdfToSave = file
+            case .failure(let error): exportResult = "Export failed: \(error.localizedDescription)"
+            }
+        }
+        Divider()
+        Button("Move to Trash", systemImage: "trash", role: .destructive) { moveToTrash(handout) }
+    }
+
+    /// Every project, the one it is in ticked, then No Project and New Project….
+    /// Shared by a single handout's menu and the Select bar's Move button.
+    @ViewBuilder
+    private func moveItems(for handouts: [Handout]) -> some View {
+        let current: UUID? = handouts.count == 1 ? handouts[0].project?.id : nil
+        ForEach(projects, id: \.id) { project in
+            Button { move(handouts, to: project) } label: {
+                if project.id == current {
+                    Label(project.name, systemImage: "checkmark")
+                } else {
+                    ToileIconLabel(project.name, icon: project.symbol)
                 }
             }
-            Divider()
-            Button("Move to Trash", systemImage: "trash", role: .destructive) { moveToTrash(handout) }
         }
+        if !projects.isEmpty { Divider() }
+        Button("No Project", systemImage: "folder.badge.minus") { move(handouts, to: nil) }
+            .disabled(handouts.allSatisfy { $0.project == nil })
+        Button("New Project\u{2026}", systemImage: "folder.badge.plus") { movingToNewProject = handouts }
+    }
+
+    /// Files handouts under a project (or none). Out of the Inbox too, since filing
+    /// is what the Inbox is waiting for.
+    private func move(_ handouts: [Handout], to project: Project?) {
+        for handout in handouts {
+            handout.project = project
+            handout.inInbox = false
+        }
+        // In a project's own list, what moved out leaves the list at once, so the
+        // open page closes rather than showing something no longer here.
+        if let projectID, project?.id != projectID,
+           let open = selection, handouts.contains(where: { $0.id == open.id }) {
+            selection = nil
+        }
+        picked = []
+        isSelecting = false
     }
 
     /// The same copy the page makes, so right-clicking in the list is not a lesser
@@ -1592,13 +1753,16 @@ struct AssetListView: View {
 struct ReadLaterListView: View {
     let search: String
     let place: LinkPlace
+    var mode: ListViewMode = .list
     /// Only one plays at a time; starting another stops the first.
     @State private var playing: UUID? = nil
+    @State private var renaming: RenameRequest?
     @Query private var items: [ReadLaterItem]
 
-    init(search: String, sort: LibrarySort, ascending: Bool, place: LinkPlace) {
+    init(search: String, sort: LibrarySort, ascending: Bool, place: LinkPlace, mode: ListViewMode = .list) {
         self.search = search
         self.place = place
+        self.mode = mode
         let order: SortOrder = ascending ? .forward : .reverse
         let sortBy: [SortDescriptor<ReadLaterItem>]
         switch sort {
@@ -1621,11 +1785,24 @@ struct ReadLaterListView: View {
     }
 
     var body: some View {
-        List {
-            ForEach(filtered, id: \.id) { item in
-                LinkRow(item: item, playing: $playing).toileRow()
+        Group {
+            if mode == .gallery {
+                ScrollView {
+                    LinkGallery(items: filtered) { item in
+                        RenameButton(item.title) { renaming = $0 } apply: { item.title = $0 }
+                        LinkFilingMenu(item: item)
+                    }
+                    .padding(16)
+                }
+            } else {
+                List {
+                    ForEach(filtered, id: \.id) { item in
+                        LinkRow(item: item, playing: $playing).toileRow()
+                    }
+                }
             }
         }
+        .renameAlert($renaming)
         .overlay {
             if filtered.isEmpty {
                 ContentUnavailableView("Nothing saved yet", systemImage: "bookmark",
@@ -1640,6 +1817,7 @@ struct TutorialsListView: View {
     @State private var renaming: RenameRequest?
     let library: LibraryStore
     let search: String
+    var mode: ListViewMode = .list
     @State private var playing: UUID? = nil
     @Query(filter: #Predicate<ReadLaterItem> { $0.deletedAt == nil && $0.placeRaw == "tutorials" },
            sort: \ReadLaterItem.addedAt, order: .reverse)
@@ -1658,6 +1836,33 @@ struct TutorialsListView: View {
     @ViewBuilder private var bodyContent: some View {
         let shownLinks = links.filter { matches($0.title) }
         let shownFiles = files.filter { matches($0.originalFilename) || matches($0.transcript ?? "") }
+        Group {
+        if mode == .gallery {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    if !shownLinks.isEmpty {
+                        Text("Video links").font(.toile(.headline))
+                        LinkGallery(items: shownLinks) { item in
+                            RenameButton(item.title) { renaming = $0 } apply: { item.title = $0 }
+                            LinkFilingMenu(item: item)
+                        }
+                    }
+                    if !shownFiles.isEmpty {
+                        Text("Video files").font(.toile(.headline))
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 260), spacing: 16, alignment: .top)],
+                                  alignment: .leading, spacing: 20) {
+                            ForEach(shownFiles, id: \.id) { asset in
+                                VideoFileCard(asset: asset, library: library)
+                                    .contextMenu {
+                                        RenameButton(asset.originalFilename) { renaming = $0 } apply: { asset.originalFilename = $0 }
+                                    }
+                            }
+                        }
+                    }
+                }
+                .padding(16)
+            }
+        } else {
         List {
             if !shownLinks.isEmpty {
                 Section("Video links") {
@@ -1679,6 +1884,8 @@ struct TutorialsListView: View {
                 }
             }
         }
+        }
+        }
         .overlay {
             if shownLinks.isEmpty && shownFiles.isEmpty {
                 ContentUnavailableView("No tutorials yet", systemImage: "play.rectangle",
@@ -1694,6 +1901,9 @@ struct InboxListView: View {
     @State private var renaming: RenameRequest?
     let search: String
     @Binding var selection: Handout?
+    var mode: ListViewMode = .list
+    var onOpen: (Handout) -> Void = { _ in }
+    var library: LibraryStore? = nil
     @State private var playing: UUID? = nil
     @Query(filter: #Predicate<ReadLaterItem> { $0.deletedAt == nil && $0.placeRaw == "inbox" },
            sort: \ReadLaterItem.addedAt, order: .reverse)
@@ -1708,6 +1918,68 @@ struct InboxListView: View {
     }
 
     @ViewBuilder private var bodyContent: some View {
+        if mode == .gallery, let library {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    if !links.isEmpty {
+                        Text("Links").font(.toile(.headline))
+                        LinkGallery(items: links) { item in
+                            RenameButton(item.title) { renaming = $0 } apply: { item.title = $0 }
+                            LinkFilingMenu(item: item)
+                        }
+                    }
+                    if !handouts.isEmpty {
+                        Text("Files").font(.toile(.headline))
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 230), spacing: 16, alignment: .top)],
+                                  alignment: .leading, spacing: 20) {
+                            ForEach(handouts, id: \.id) { handout in
+                                Button {
+                                    selection = handout
+                                    onOpen(handout)
+                                } label: {
+                                    HandoutCard(handout: handout, library: library,
+                                                isSelected: selection?.id == handout.id)
+                                }
+                                .buttonStyle(.plain)
+                                .contextMenu { fileMenu(for: handout) }
+                                .draggable("handout:\(handout.id.uuidString)")
+                            }
+                        }
+                    }
+                }
+                .padding(16)
+            }
+            .overlay { if links.isEmpty && handouts.isEmpty { emptyInbox } }
+        } else {
+            listContent
+        }
+    }
+
+    /// What can be done with a file in the Inbox, the same from a row or a card.
+    @ViewBuilder
+    private func fileMenu(for handout: Handout) -> some View {
+        RenameButton(handout.title) { renaming = $0 } apply: { handout.title = $0 }
+        Button("File in Handouts", systemImage: "tray.and.arrow.down") { handout.inInbox = false }
+        if !projects.isEmpty {
+            Menu("File in Project", systemImage: "folder") {
+                ForEach(projects, id: \.id) { project in
+                    Button {
+                        handout.project = project
+                        handout.inInbox = false
+                    } label: { ToileIconLabel(project.name, icon: project.symbol) }
+                }
+            }
+        }
+        Divider()
+        Button("Move to Trash", systemImage: "trash", role: .destructive) { handout.moveToTrash() }
+    }
+
+    private var emptyInbox: some View {
+        ContentUnavailableView("Inbox is empty", systemImage: "tray",
+                               description: Text("Share an article, a video or a PDF to Toile from another app, and it lands here."))
+    }
+
+    @ViewBuilder private var listContent: some View {
         List(selection: $selection) {
             if !links.isEmpty {
                 Section("Links") {
@@ -1723,22 +1995,7 @@ struct InboxListView: View {
                         .toileRow(selected: selection?.id == handout.id)
                         .tag(Optional(handout))
                         .draggable("handout:\(handout.id.uuidString)")
-                        .contextMenu {
-                            RenameButton(handout.title) { renaming = $0 } apply: { handout.title = $0 }
-                            Button("File in Handouts", systemImage: "tray.and.arrow.down") { handout.inInbox = false }
-                            if !projects.isEmpty {
-                                Menu("File in Project", systemImage: "folder") {
-                                    ForEach(projects, id: \.id) { project in
-                                        Button {
-                                            handout.project = project
-                                            handout.inInbox = false
-                                        } label: { ToileIconLabel(project.name, icon: project.symbol) }
-                                    }
-                                }
-                            }
-                            Divider()
-                            Button("Move to Trash", systemImage: "trash", role: .destructive) { handout.moveToTrash() }
-                        }
+                        .contextMenu { fileMenu(for: handout) }
                     }
                 }
             }
@@ -3340,6 +3597,44 @@ struct IconSettingsView: View {
         }
         .padding(20)
         .frame(width: 600, height: 380, alignment: .topLeading)
+    }
+}
+#endif
+
+
+#if os(iOS)
+/// The one place + lives on iPhone and iPad: the bottom-right corner of the bottom
+/// bar, where a thumb reaches it, beside the search field when the screen has one,
+/// the way Notes puts compose next to search. Every screen that makes something
+/// uses this, so + can never drift back to the top or appear twice. On the Mac, +
+/// stays in the window's toolbar at the top, where Mac apps keep it.
+struct BottomAddButton<Items: View>: ToolbarContent {
+    let search: Bool
+    var label: String = "New"
+    @ViewBuilder let items: () -> Items
+
+    init(search: Bool, label: String = "New", @ViewBuilder items: @escaping () -> Items) {
+        self.search = search
+        self.label = label
+        self.items = items
+    }
+
+    var body: some ToolbarContent {
+        if search {
+            DefaultToolbarItem(kind: .search, placement: .bottomBar)
+            // Its own glass circle beside the field, as Notes draws compose, not a
+            // button tucked inside the search capsule.
+            ToolbarSpacer(.fixed, placement: .bottomBar)
+        } else {
+            ToolbarSpacer(.flexible, placement: .bottomBar)
+        }
+        ToolbarItem(placement: .bottomBar) {
+            Menu { items() } label: {
+                Label(label, systemImage: "plus")
+            }
+            .menuIndicator(.hidden)
+            .accessibilityLabel(label)
+        }
     }
 }
 #endif
