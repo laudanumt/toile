@@ -104,6 +104,23 @@ public struct MeasurementSheet: Codable, Equatable, Sendable {
         return nil
     }
 
+    /// Every name a formula here may write: the rows as they are labelled, their
+    /// keys, and whatever the project publishes.
+    func knownNames(external: [String: Value]) -> [String] {
+        rows.map(\.label) + rows.map(\.key) + external.keys.filter { !$0.contains(":") }
+    }
+
+    /// What a row's formula should be handed to the parser as. Words become symbols;
+    /// a formula already written in symbols is left exactly as it was.
+    func parseSource(for formula: String, external: [String: Value]) -> FormulaLanguage.Normalised {
+        FormulaLanguage.normalise(formula,
+                                  names: knownNames(external: external),
+                                  resolves: { [self] name in
+                                      resolveName(name) != nil
+                                          || Self.externalValue(for: name, in: external) != nil
+                                  })
+    }
+
     /// Solves every row it can. A broken row does not stop the others: it gets its own
     /// error and anything downstream of it is marked as waiting, so the sheet stays usable
     /// while you are still typing.
@@ -129,7 +146,18 @@ public struct MeasurementSheet: Codable, Equatable, Sendable {
                 continue
             }
             do {
-                let expr = try Parser.parse(formula)
+                var source = formula
+                switch parseSource(for: formula, external: external) {
+                case .unchanged, .unreadable:
+                    break
+                case .rewritten(let rewritten):
+                    source = rewritten
+                case .unknownName(let name, let nearest):
+                    // A word where a measurement should be: say so plainly, rather
+                    // than leaving the parser to complain about the second word of it.
+                    throw EngineError.noRowCalled(name, nearest: nearest)
+                }
+                let expr = try Parser.parse(source)
                 parsed[row.key] = expr
                 var deps: Set<String> = []
                 for name in expr.references {

@@ -61,6 +61,7 @@ public enum EngineError: Error, LocalizedError, Equatable {
     case zeroDenominator
     case divisionByZero
     case unknownReference(String)
+    case noRowCalled(String, nearest: String?)
     case unknownFunction(String)
     case wrongArgumentCount(String, expected: Int)
     case areaFromMultiplication
@@ -87,6 +88,9 @@ public enum EngineError: Error, LocalizedError, Equatable {
         case .zeroDenominator:              return "A fraction cannot have zero on the bottom."
         case .divisionByZero:               return "Division by zero."
         case .unknownReference(let n):      return "There is no row called “\(n)”."
+        case .noRowCalled(let n, let nearest):
+            guard let nearest else { return "No row called “\(n)”." }
+            return "No row called “\(n)”. Did you mean “\(nearest)”?"
         case .unknownFunction(let n):       return "There is no function called “\(n)”."
         case .wrongArgumentCount(let n, let e): return "\(n)() takes \(e) argument\(e == 1 ? "" : "s")."
         case .areaFromMultiplication:       return "Multiplying two measurements gives an area, not a measurement."

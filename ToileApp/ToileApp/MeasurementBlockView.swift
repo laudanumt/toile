@@ -28,6 +28,10 @@ struct MeasurementBlockView: View {
     /// Which row is having its name picked, and what has been typed into the search.
     @State private var namingRow: UUID?
     @State private var nameQuery = ""
+    /// Where the cursor is in the formula being edited, so a tapped row or sign
+    /// lands where you are rather than at the end.
+    @State private var formulaSelection: TextSelection?
+    @FocusState private var formulaFocused: Bool
 
     private var externalValues: [String: Value] {
         MeasurementSheet.externalValues(from: sharedSheets)
@@ -63,6 +67,19 @@ struct MeasurementBlockView: View {
         .padding(DS.Space.l)
         .background(DS.Palette.card, in: RoundedRectangle(cornerRadius: DS.Radius.card))
         .onAppear(perform: load)
+        #if DEBUG
+        // `-uiDemoFormula` opens the first worked-out row's formula editor at launch,
+        // so the tappable rows and the operator bar can be seen in the simulator.
+        .onAppear {
+            guard CommandLine.arguments.contains("-uiDemoFormula"),
+                  editingFormula == nil,
+                  let first = sheet.rows.first(where: { !$0.isInput }) else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                editingFormula = first.id
+                formulaFocused = true
+            }
+        }
+        #endif
         .onChange(of: focusedRow) { previous, _ in
             // Clicking into another field, or anywhere else, commits what you typed.
             // Without this, a number you entered and then clicked away from is lost,
@@ -216,8 +233,15 @@ struct MeasurementBlockView: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 10) {
                 Button {
-                    nameQuery = ""
-                    namingRow = row.id
+                    // While a formula is being built, a row is something to put
+                    // into it, the way a spreadsheet works. Otherwise it is a name
+                    // to change.
+                    if let editing = editingFormula, editing != row.id {
+                        insertIntoFormula(FormulaEditing.reference(to: row.label))
+                    } else if editingFormula == nil {
+                        nameQuery = ""
+                        namingRow = row.id
+                    }
                 } label: {
                     Text(row.label.isEmpty ? "Untitled row" : row.label)
                         // Names line up in a column where there is room, and wrap
@@ -229,7 +253,15 @@ struct MeasurementBlockView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("Pick a standard name, or type your own")
+                .disabled(editingFormula != nil && editingFormula == row.id)
+                // Lit while a formula is open, so it reads as something to tap into
+                // it; the row being written is dimmed, since it cannot use itself.
+                .background(rowIsInsertable(row)
+                            ? Color.accentColor.opacity(0.12) : Color.clear,
+                            in: RoundedRectangle(cornerRadius: 6))
+                .opacity(editingFormula != nil && editingFormula == row.id ? 0.4 : 1)
+                .help(editingFormula == nil ? "Pick a standard name, or type your own"
+                                            : "Tap to put this row in the formula")
                 .popover(isPresented: Binding(get: { namingRow == row.id },
                                               set: { if !$0 { namingRow = nil } })) {
                     namePicker(for: row)
@@ -279,16 +311,24 @@ struct MeasurementBlockView: View {
                 if !row.isInput && !compact {
                     // Shown with row names and proper signs; the stored formula keeps
                     // its stable keys and appears only when you edit it.
-                    Text(FormulaDisplay.humanReadable(row.formula ?? "", in: sheet))
-                        .font(.toile(.caption))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .onTapGesture { editingFormula = row.id }
-                        .help("Tap to edit: \(row.formula ?? "")")
+                    Button { beginEditingFormula(row) } label: {
+                        Label(FormulaDisplay.humanReadable(row.formula ?? "", in: sheet),
+                              systemImage: "function")
+                            .font(.toile(.caption))
+                            .foregroundStyle(Color.accentColor)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Edit the formula: \(row.formula ?? "")")
                 }
 
                 Menu {
+                    if !row.isInput {
+                        Button("Edit formula\u{2026}", systemImage: "function") {
+                            beginEditingFormula(row)
+                        }
+                    }
                     if !references.isEmpty {
                         Menu("Pull from", systemImage: "arrow.down.left") {
                             ForEach(references, id: \.insert) { reference in
@@ -318,18 +358,34 @@ struct MeasurementBlockView: View {
             }
 
             if !row.isInput && compact && editingFormula != row.id {
-                Text(FormulaDisplay.humanReadable(row.formula ?? "", in: sheet))
-                    .font(.toile(.caption))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .onTapGesture { editingFormula = row.id }
+                Button { beginEditingFormula(row) } label: {
+                    Label(FormulaDisplay.humanReadable(row.formula ?? "", in: sheet),
+                          systemImage: "function")
+                        .font(.toile(.caption))
+                        .foregroundStyle(Color.accentColor)
+                        .lineLimit(2)
+                }
+                .buttonStyle(.plain)
             }
 
             if editingFormula == row.id {
-                TextField("Formula, e.g. bust/8 + 10.5", text: formulaBinding(for: row))
+                TextField("Formula: tap a row, or write it",
+                          text: formulaBinding(for: row), selection: $formulaSelection)
                     .textFieldStyle(.roundedBorder)
                     .font(.system(.body, design: .monospaced))
-                    .onSubmit { editingFormula = nil; persist() }
+                    .focused($formulaFocused)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    #endif
+                    .onSubmit { finishEditingFormula() }
+                    #if os(iOS)
+                    .toolbar { formulaKeyboardBar(for: row) }
+                    #endif
+                #if os(macOS)
+                // No keyboard bar on the Mac: the signs sit under the field instead.
+                formulaSigns(for: row)
+                #endif
             }
 
             if let error, !sheet.isAwaiting(row.key, in: solution) {
@@ -438,8 +494,8 @@ struct MeasurementBlockView: View {
             }
             Spacer()
             Text(sharedSheets.isEmpty
-                 ? "Bare numbers are \(sheet.workingUnit.shortName). Reference a row by name, or [in brackets] if it has spaces."
-                 : "Bare numbers are \(sheet.workingUnit.shortName). You can also reference rows from shared sheets in this project.")
+                 ? "Write a formula in words or signs: front armhole / 3, or half of front armhole. Bare numbers are \(sheet.workingUnit.shortName)."
+                 : "Write a formula in words or signs: front armhole / 3, or half of front armhole. Bare numbers are \(sheet.workingUnit.shortName), and rows shared with this project can be named too.")
                 .font(.toile(.caption2))
                 .foregroundStyle(.secondary)
         }
@@ -458,6 +514,19 @@ struct MeasurementBlockView: View {
         sheet = block.sheet ?? MeasurementSheet(rows: [], workingUnit: .cm, displayUnit: .cm)
         refreshDrafts()
         loaded = true
+        #if DEBUG
+        // Opens a formula for a screenshot, so the tapping bar and the lit rows can
+        // be looked at without a finger.
+        if CommandLine.arguments.contains("-uiDemoFormula"), sheet.rows.count > 1 {
+            if sheet.rows[1].formula == nil {
+                sheet.rows[1].formula = "[\(sheet.rows[0].label)] / 2"
+                sheet.rows[1].inputValue = nil
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                beginEditingFormula(sheet.rows[1])
+            }
+        }
+        #endif
     }
 
     private func refreshDrafts() {
@@ -490,6 +559,142 @@ struct MeasurementBlockView: View {
             set: { drafts[row.id] = $0 }
         )
     }
+
+    // MARK: building a formula by tapping
+
+    /// Whether this row can be tapped into the formula being written.
+    private func rowIsInsertable(_ row: SheetRow) -> Bool {
+        guard let editing = editingFormula else { return false }
+        return editing != row.id
+    }
+
+    private func beginEditingFormula(_ row: SheetRow) {
+        editingFormula = row.id
+        formulaSelection = nil
+        formulaFocused = true
+    }
+
+    private func finishEditingFormula() {
+        editingFormula = nil
+        formulaSelection = nil
+        formulaFocused = false
+        persist()
+    }
+
+    /// Where the cursor sits in the formula, as a count of characters. With no
+    /// selection yet — the field has only just opened — that is the end.
+    private func cursorOffset(in text: String) -> Int {
+        guard let selection = formulaSelection else { return text.count }
+        switch selection.indices {
+        case .selection(let range):
+            return text.distance(from: text.startIndex, to: range.upperBound)
+        case .multiSelection(let set):
+            return set.ranges.last.map { text.distance(from: text.startIndex, to: $0.upperBound) } ?? text.count
+        @unknown default:
+            return text.count
+        }
+    }
+
+    /// Puts a row's name or a sign in at the cursor and leaves the cursor after it,
+    /// so taps build the formula left to right.
+    private func insertIntoFormula(_ piece: String) {
+        guard let id = editingFormula,
+              let index = sheet.rows.firstIndex(where: { $0.id == id }) else { return }
+        let current = sheet.rows[index].formula ?? ""
+        let result = FormulaEditing.insert(piece, into: current, at: cursorOffset(in: current))
+        sheet.rows[index].formula = result.text
+        moveCursor(to: result.cursor, in: result.text)
+        persist()
+    }
+
+    private func backspaceFormula() {
+        guard let id = editingFormula,
+              let index = sheet.rows.firstIndex(where: { $0.id == id }) else { return }
+        let current = sheet.rows[index].formula ?? ""
+        let result = FormulaEditing.backspace(current, at: cursorOffset(in: current))
+        sheet.rows[index].formula = result.text
+        moveCursor(to: result.cursor, in: result.text)
+        persist()
+    }
+
+    private func moveCursor(to offset: Int, in text: String) {
+        let clamped = min(max(offset, 0), text.count)
+        formulaSelection = TextSelection(insertionPoint: text.index(text.startIndex, offsetBy: clamped))
+    }
+
+    /// The signs, as buttons. Used above the keyboard on iPhone and iPad, and under
+    /// the field on the Mac.
+    @ViewBuilder
+    private func formulaSigns(for row: SheetRow) -> some View {
+        HStack(spacing: 2) {
+            ForEach(FormulaEditing.operators, id: \.inserted) { sign in
+                Button { insertIntoFormula(sign.inserted) } label: {
+                    Text(sign.shown)
+                        .font(.system(size: 17, weight: .medium))
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(sign.name)
+            }
+            Button { backspaceFormula() } label: {
+                Image(systemName: "delete.left")
+                    .font(.system(size: 16, weight: .medium))
+                    .frame(maxWidth: .infinity, minHeight: 34)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Delete")
+            Button("Done") { finishEditingFormula() }
+                .font(.toile(.callout).weight(.semibold))
+                .buttonStyle(.plain)
+                .padding(.horizontal, 10)
+        }
+    }
+
+    /// The rows, as chips, for a sheet too long to reach while the keyboard is up.
+    @ViewBuilder
+    private func formulaRowChips(for row: SheetRow) -> some View {
+        let others = sheet.rows.filter { FormulaEditing.canReference($0, from: row) }
+        if others.count > 6 {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(others) { other in
+                        Button { insertIntoFormula(FormulaEditing.reference(to: other.label)) } label: {
+                            Text(other.label.isEmpty ? "Untitled row" : other.label)
+                                .font(.toile(.caption))
+                                .lineLimit(1)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(Color.accentColor.opacity(0.14), in: Capsule())
+                                .foregroundStyle(Color.accentColor)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 8)
+            }
+            .frame(height: 32)
+        }
+    }
+
+    /// The bar above the keyboard while a formula is open, drawn the way the text
+    /// block's tools are: one glass capsule floating clear of the keyboard.
+    #if os(iOS)
+    @ToolbarContentBuilder
+    private func formulaKeyboardBar(for row: SheetRow) -> some ToolbarContent {
+        ToolbarItem(placement: .keyboard) {
+            VStack(spacing: 4) {
+                formulaRowChips(for: row)
+                formulaSigns(for: row)
+            }
+            .padding(.horizontal, 6)
+            .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 18))
+            .padding(.bottom, 8)
+        }
+        .sharedBackgroundVisibility(.hidden)
+    }
+    #endif
 
     private func formulaBinding(for row: SheetRow) -> Binding<String> {
         Binding(
