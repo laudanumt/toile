@@ -152,7 +152,12 @@ struct ToileApp: App {
         }
         #if os(macOS)
         Settings {
-            FontSettingsView()
+            TabView {
+                FontSettingsView()
+                    .tabItem { Label("Fonts", systemImage: "textformat") }
+                IconSettingsView()
+                    .tabItem { Label("Icons", systemImage: "square.grid.2x2") }
+            }
         }
         #endif
     }

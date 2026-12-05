@@ -39,19 +39,23 @@ enum LibrarySection: String, Hashable, CaseIterable, Identifiable {
     }
     /// The sidebar's filled icon, as in Things: one colour per section so each is
     /// found by colour before it is read.
-    /// The section's own drawn icon (set C: a pattern envelope, a thread spool, a
-    /// swatch card, a bookmarked book, a dress form, a bin), in Assets.xcassets.
-    var iconAsset: String {
+    /// The section's part of its icon's name in Assets.xcassets: "section.<style>.<this>".
+    var iconName: String {
         switch self {
-        case .inbox: return "section.inbox"
-        case .handouts: return "section.handouts"
-        case .videos: return "section.tutorials"
-        case .references: return "section.references"
-        case .readLater: return "section.readlater"
-        case .sewing: return "section.sewing"
-        case .templates: return "section.templates"
-        case .trash: return "section.trash"
+        case .inbox: return "inbox"
+        case .handouts: return "handouts"
+        case .videos: return "tutorials"
+        case .references: return "references"
+        case .readLater: return "readlater"
+        case .sewing: return "sewing"
+        case .templates: return "templates"
+        case .trash: return "trash"
         }
+    }
+
+    /// The section's drawn icon in the chosen style, in Assets.xcassets.
+    func iconAsset(_ style: SectionIconStyle) -> String {
+        style.asset(for: self)
     }
 
     var sidebarSymbol: String {
@@ -181,6 +185,7 @@ struct LibraryView: View {
     @State private var listWidth: CGFloat = 220
     @AppStorage("librarySortField") private var sortField: LibrarySort = .dateModified
     @AppStorage("librarySortAscending") private var sortAscending = false
+    @AppStorage(SectionIconStyle.storageKey) private var iconStyle: SectionIconStyle = .mix
 
     var body: some View {
         splitView
@@ -256,6 +261,22 @@ struct LibraryView: View {
                 .sharedBackgroundVisibility(.hidden)
                 // No Edit: projects are reordered, renamed and deleted by touching
                 // and holding one, which is all Edit was for.
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                // Small settings that belong to the whole library, kept out of +.
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Menu("Icon Style", systemImage: "square.grid.2x2") {
+                            Picker("Icon Style", selection: $iconStyle) {
+                                ForEach(SectionIconStyle.allCases) { style in
+                                    Text(style.title).tag(style)
+                                }
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                    }
+                    .accessibilityLabel("More")
+                }
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
@@ -632,9 +653,10 @@ struct LibraryView: View {
     private func sectionIcon(_ item: LibrarySection) -> some View {
         // Drawn in full colour, like the section icons in Things.
         #if os(iOS)
-        Image(item.iconAsset).resizable().scaledToFit().frame(width: 26, height: 26).frame(width: 30)
+        // 32 pt, as large as Things draws its list icons.
+        Image(item.iconAsset(iconStyle)).resizable().scaledToFit().frame(width: 32, height: 32).frame(width: 36)
         #else
-        Image(item.iconAsset).resizable().scaledToFit().frame(width: 20, height: 20).frame(width: 22, height: 22)
+        Image(item.iconAsset(iconStyle)).resizable().scaledToFit().frame(width: 20, height: 20).frame(width: 22, height: 22)
         #endif
     }
 
@@ -3192,3 +3214,71 @@ struct SewingListView: View {
         }
     }
 }
+
+
+// MARK: - Section icon styles
+
+/// Which drawn icons the sections wear. Chosen in Settings on the Mac and from the
+/// home screen's ⋯ on iPhone and iPad; remembered on each device.
+enum SectionIconStyle: String, CaseIterable, Identifiable {
+    case mix, a, d, classic
+
+    static let storageKey = "sectionIconStyle"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .mix: return "Mix"
+        case .a: return "Everyday"
+        case .d: return "Geometric"
+        case .classic: return "Classic"
+        }
+    }
+
+    /// The asset name for a section. Mix takes the clearer of the two flat sets for
+    /// each section: Everyday's page, photo, bookmark and button, Geometric's tray,
+    /// play circle, cube and bin.
+    func asset(for section: LibrarySection) -> String {
+        switch self {
+        case .classic: return "section.\(section.iconName)"
+        case .a: return "section.a.\(section.iconName)"
+        case .d: return "section.d.\(section.iconName)"
+        case .mix:
+            switch section {
+            case .inbox, .videos, .templates, .trash: return "section.d.\(section.iconName)"
+            default: return "section.a.\(section.iconName)"
+            }
+        }
+    }
+}
+
+#if os(macOS)
+/// The icon choice in Settings: each style with its eight icons beside it.
+struct IconSettingsView: View {
+    @AppStorage(SectionIconStyle.storageKey) private var iconStyle: SectionIconStyle = .mix
+
+    var body: some View {
+        Form {
+            Picker("Section icons", selection: $iconStyle) {
+                ForEach(SectionIconStyle.allCases) { style in
+                    HStack(spacing: 12) {
+                        Text(style.title).frame(width: 80, alignment: .leading)
+                        HStack(spacing: 6) {
+                            ForEach(LibrarySection.allCases) { section in
+                                Image(style.asset(for: section))
+                                    .resizable().scaledToFit()
+                                    .frame(width: 20, height: 20)
+                            }
+                        }
+                    }
+                    .tag(style)
+                }
+            }
+            .pickerStyle(.radioGroup)
+        }
+        .padding(20)
+        .frame(width: 600, height: 380, alignment: .topLeading)
+    }
+}
+#endif
