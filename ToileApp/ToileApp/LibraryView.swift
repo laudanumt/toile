@@ -119,6 +119,16 @@ enum SidebarItem: Hashable {
 struct LibraryView: View {
     let library: LibraryStore
 
+    #if os(iOS)
+    /// A full iPad window is `.regular`; an iPhone, and an iPad in Slide Over, are
+    /// `.compact`. Bars follow it rather than the operating system, so a narrow
+    /// iPad window behaves like a phone and a wide one like a Mac.
+    @Environment(\.horizontalSizeClass) private var width
+    private var isNarrow: Bool { width == .compact }
+    #else
+    private var isNarrow: Bool { false }
+    #endif
+
     @Environment(\.modelContext) private var context
     @Query(sort: \Project.order) private var projects: [Project]
     @Query(filter: #Predicate<Handout> { $0.deletedAt == nil }) private var liveHandouts: [Handout]
@@ -275,7 +285,7 @@ struct LibraryView: View {
                 // and holding one, which is all Edit was for. Nothing else sits up
                 // here either, so + at the bottom is the home screen's only button.
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                BottomAddButton(search: true) {
+                AddButton(search: true, narrow: isNarrow) {
                     newHandoutItems(run: newHandoutFromHome)
                     Divider()
                     Button { showingNewProject = true } label: {
@@ -356,6 +366,28 @@ struct LibraryView: View {
             .navigationTitle("")
             #else
             .navigationTitle(currentTitle)
+            // The sidebar draws its wordmark as a bar item, which sits in the bar
+            // rather than below it. A large title here would start lower than the
+            // wordmark and the two columns would read as misaligned, so on a wide
+            // window this title sits in the bar as well and the headings line up.
+            .navigationBarTitleDisplayMode(isNarrow ? .large : .inline)
+            // An inline title centres itself, which would leave this heading adrift
+            // over a left-aligned list while the wordmark sits hard left. On a wide
+            // window it is drawn as a leading item instead, so both columns head
+            // their content from the same edge.
+            .toolbar(removing: isNarrow ? nil : .title)
+            .toolbar {
+                if !isNarrow {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Text(currentTitle)
+                            .font(.toile(.headline))
+                            .lineLimit(1)
+                            .fixedSize()
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    .sharedBackgroundVisibility(.hidden)
+                }
+            }
             #endif
             #if os(macOS)
             // Escape closes what is open, which is also what brings sort back.
@@ -366,7 +398,11 @@ struct LibraryView: View {
                 selectedBuiltIn = nil; selectedPageTemplate = nil
             }
             #endif
-            .searchable(text: $search, prompt: "Search or #tag")
+            // One search field, never two. On a phone each screen is alone, so the
+            // list carries its own; on a wide iPad both columns are on screen at
+            // once and the sidebar's field already searches the whole library, so
+            // this column leaves it to that one.
+            .searchableWhenNarrow(text: $search, narrow: isNarrow, prompt: "Search or #tag")
             // Clicking a tag on a handout fills the search with it.
             .onReceive(NotificationCenter.default.publisher(for: .toileSearchRequested)) { note in
                 if let query = note.object as? String { search = query }
@@ -427,8 +463,8 @@ struct LibraryView: View {
                 // bottom, as in Notes: no search and no + beside them.
                 if !listSelecting {
                     if selection != .builtin(.trash) && selection != .builtin(.templates) {
-                        BottomAddButton(search: true) { newItemMenuItems }
-                    } else {
+                        AddButton(search: true, narrow: isNarrow) { newItemMenuItems }
+                    } else if isNarrow {
                         DefaultToolbarItem(kind: .search, placement: .bottomBar)
                     }
                 }
@@ -507,7 +543,7 @@ struct LibraryView: View {
                             }
                         }
                     }
-                    BottomAddButton(search: false, label: "Add") {
+                    AddButton(search: false, narrow: isNarrow, label: "Add") {
                         AddBlockMenuItems(canEdit: selectedHandout != nil,
                                           templates: liveTemplates,
                                           onImport: importIntoPage,
@@ -3530,38 +3566,75 @@ struct SewingListView: View {
 
 
 #if os(iOS)
-/// The one place + lives on iPhone and iPad: the bottom-right corner of the bottom
-/// bar, where a thumb reaches it, beside the search field when the screen has one,
-/// the way Notes puts compose next to search. Every screen that makes something
-/// uses this, so + can never drift back to the top or appear twice. On the Mac, +
-/// stays in the window's toolbar at the top, where Mac apps keep it.
-struct BottomAddButton<Items: View>: ToolbarContent {
+/// The one place + lives, and the width of the window decides where that is.
+///
+/// Apple puts a toolbar along the bottom of an iPhone and along the top of an iPad
+/// or a Mac. So on a narrow window + sits at the bottom right beside the search
+/// field, where a thumb reaches it, the way Notes puts compose next to search; on a
+/// full iPad window it pins to the trailing edge of its own column's top bar. It
+/// follows the size class rather than the operating system, so an iPad in Slide
+/// Over behaves like a phone. Every screen that makes something uses this, so +
+/// can never drift or appear twice.
+struct AddButton<Items: View>: ToolbarContent {
+    /// Whether this column owns the search field. Only a narrow window places it
+    /// here: a wide one keeps one search field, in the sidebar.
     let search: Bool
+    let narrow: Bool
     var label: String = "New"
     @ViewBuilder let items: () -> Items
 
-    init(search: Bool, label: String = "New", @ViewBuilder items: @escaping () -> Items) {
+    init(search: Bool, narrow: Bool, label: String = "New",
+         @ViewBuilder items: @escaping () -> Items) {
         self.search = search
+        self.narrow = narrow
         self.label = label
         self.items = items
     }
 
     var body: some ToolbarContent {
-        if search {
-            DefaultToolbarItem(kind: .search, placement: .bottomBar)
-            // Its own glass circle beside the field, as Notes draws compose, not a
-            // button tucked inside the search capsule.
-            ToolbarSpacer(.fixed, placement: .bottomBar)
-        } else {
-            ToolbarSpacer(.flexible, placement: .bottomBar)
-        }
-        ToolbarItem(placement: .bottomBar) {
-            Menu { items() } label: {
-                Label(label, systemImage: "plus")
+        if narrow {
+            if search {
+                DefaultToolbarItem(kind: .search, placement: .bottomBar)
+                // Its own glass circle beside the field, as Notes draws compose, not
+                // a button tucked inside the search capsule.
+                ToolbarSpacer(.fixed, placement: .bottomBar)
+            } else {
+                ToolbarSpacer(.flexible, placement: .bottomBar)
             }
-            .menuIndicator(.hidden)
-            .accessibilityLabel(label)
+            ToolbarItem(placement: .bottomBar) { menu }
+        } else {
+            ToolbarItem(placement: .topBarTrailing) { menu }
         }
+    }
+
+    private var menu: some View {
+        Menu { items() } label: {
+            Label(label, systemImage: "plus")
+        }
+        .menuIndicator(.hidden)
+        .accessibilityLabel(label)
     }
 }
 #endif
+
+
+extension View {
+    /// A search field only where this screen should own one.
+    ///
+    /// On a phone each screen stands alone, so the list carries its own field. On a
+    /// wide iPad both columns are on screen at once and the sidebar's field already
+    /// searches the whole library, so this column goes without. The Mac has no
+    /// field in its sidebar, so there the list keeps one either way.
+    @ViewBuilder
+    func searchableWhenNarrow(text: Binding<String>, narrow: Bool, prompt: String) -> some View {
+        #if os(iOS)
+        if narrow {
+            searchable(text: text, prompt: prompt)
+        } else {
+            self
+        }
+        #else
+        searchable(text: text, prompt: prompt)
+        #endif
+    }
+}
