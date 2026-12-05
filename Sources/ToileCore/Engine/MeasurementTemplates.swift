@@ -78,7 +78,7 @@ public enum MeasurementTemplates {
     /// from the form, not a worked example.
     public static let womensModel = MeasurementTemplate(
         id: "womens-model",
-        name: "Model measurements (womenswear)",
+        name: "Measurements \u{00B7} Female",
         detail: "The full measurement form, blank and ready to fill in.",
         sheet: MeasurementSheet(rows: [
             SheetRow(key: "lps_across_back", label: "Low point shoulder to LPS across back"),
@@ -118,7 +118,7 @@ public enum MeasurementTemplates {
     /// Menswear model measurement form, blank.
     public static let mensModel = MeasurementTemplate(
         id: "mens-model",
-        name: "Model measurements (menswear)",
+        name: "Measurements \u{00B7} Male",
         detail: "The full measurement form, blank and ready to fill in.",
         sheet: MeasurementSheet(rows: [
             SheetRow(key: "lps_across_back", label: "Low point shoulder to LPS across back"),

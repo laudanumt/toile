@@ -196,6 +196,7 @@ struct LibraryView: View {
         splitView
             .task {
                 collectShared()
+                renameOldMeasurementTitles()
                 await fillMissingHeadlines()
             }
             .onChange(of: scenePhase) { _, phase in
@@ -979,6 +980,18 @@ struct LibraryView: View {
     }
 
     /// Takes in whatever was shared to Toile from other apps since it was last open.
+    /// The two model-measurement templates were renamed "Measurements · Female" and
+    /// "Measurements · Male". Handouts already made from them took the old title
+    /// with them, so those are renamed once too; a title the user changed is left.
+    private func renameOldMeasurementTitles() {
+        let renames = ["Model measurements (womenswear)": "Measurements \u{00B7} Female",
+                       "Model measurements (menswear)": "Measurements \u{00B7} Male"]
+        guard let all = try? context.fetch(FetchDescriptor<Handout>()) else { return }
+        for handout in all {
+            if let new = renames[handout.title] { handout.title = new }
+        }
+    }
+
     private func collectShared() {
         guard let folder = SharedInbox.folder() else { return }
         for (entry, file) in SharedInbox.pending(in: folder) {
