@@ -89,6 +89,19 @@ extension Color {
 }
 
 extension View {
+    /// A list row with no card of its own: it sits straight on the page colour, as
+    /// the home screen does. A List can't hand this to its rows (a row background
+    /// only takes effect on the row itself), so every row in a Toile list carries
+    /// it. A selected row still shows a soft highlight, for iPad and the Mac,
+    /// where a selection stays on screen beside what it opened.
+    public func toileRow(selected: Bool = false) -> some View {
+        #if os(iOS)
+        listRowBackground(selected ? Color(uiColor: .systemGray5) : Color.clear)
+        #else
+        self
+        #endif
+    }
+
     /// Puts the app background behind a screen and its lists. Lists draw their own
     /// background unless told not to, so that is switched off for everything inside.
     public func toileBackground() -> some View {

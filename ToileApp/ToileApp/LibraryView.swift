@@ -197,6 +197,17 @@ struct LibraryView: View {
                 guard CommandLine.arguments.contains("-uiDemo"), selectedHandout == nil else { return }
                 selection = .builtin(.handouts)
                 try? await Task.sleep(for: .milliseconds(300))
+                // `-uiDemoList`: stop at the list instead, to check how lists look.
+                // Add `-uiDemoSection <name>` (e.g. sewing, trash) for another list.
+                if CommandLine.arguments.contains("-uiDemoList") {
+                    let args = CommandLine.arguments
+                    if let i = args.firstIndex(of: "-uiDemoSection"), i + 1 < args.count,
+                       let section = LibrarySection(rawValue: args[i + 1]) {
+                        selection = .builtin(section)
+                    }
+                    compactColumn = .content
+                    return
+                }
                 selectedHandout = try? context.fetch(FetchDescriptor<Handout>()).first
                 compactColumn = .detail
             }
@@ -1470,6 +1481,7 @@ struct HandoutListView: View {
     private func row(for handout: Handout) -> some View {
         ListRow(handout.title.isEmpty ? "Untitled" : handout.title,
                 subtitle: handoutSubtitle(handout))
+        .toileRow(selected: selection?.id == handout.id)
         .tag(handout.id)
         .contextMenu {
             RenameButton(handout.title) { renaming = $0 } apply: { handout.title = $0; handout.updatedAt = .now }
@@ -1534,6 +1546,7 @@ struct AssetListView: View {
             ListRow(asset.originalFilename, subtitle: assetSubtitle(asset)) {
                 RowIcon(asset.kind == .video ? "play.rectangle" : "doc")
             }
+            .toileRow()
         }
         .overlay { if filtered.isEmpty { ContentUnavailableView("Nothing here yet", systemImage: "play.rectangle") } }
     }
@@ -1575,7 +1588,7 @@ struct ReadLaterListView: View {
     var body: some View {
         List {
             ForEach(filtered, id: \.id) { item in
-                LinkRow(item: item, playing: $playing)
+                LinkRow(item: item, playing: $playing).toileRow()
             }
         }
         .overlay {
@@ -1613,7 +1626,7 @@ struct TutorialsListView: View {
         List {
             if !shownLinks.isEmpty {
                 Section("Video links") {
-                    ForEach(shownLinks, id: \.id) { LinkRow(item: $0, playing: $playing) }
+                    ForEach(shownLinks, id: \.id) { LinkRow(item: $0, playing: $playing).toileRow() }
                 }
             }
             if !shownFiles.isEmpty {
@@ -1623,6 +1636,7 @@ struct TutorialsListView: View {
                                 subtitle: ByteCountFormatter.string(fromByteCount: Int64(asset.byteSize), countStyle: .file)) {
                             RowIcon("play.rectangle")
                         }
+                        .toileRow()
                         .contextMenu {
                             RenameButton(asset.originalFilename) { renaming = $0 } apply: { asset.originalFilename = $0 }
                         }
@@ -1662,7 +1676,7 @@ struct InboxListView: View {
         List(selection: $selection) {
             if !links.isEmpty {
                 Section("Links") {
-                    ForEach(links, id: \.id) { LinkRow(item: $0, playing: $playing) }
+                    ForEach(links, id: \.id) { LinkRow(item: $0, playing: $playing).toileRow() }
                 }
             }
             if !handouts.isEmpty {
@@ -1671,6 +1685,7 @@ struct InboxListView: View {
                         ListRow(handout.title, subtitle: handout.createdAt.formatted(date: .abbreviated, time: .omitted)) {
                             RowIcon("doc.richtext")
                         }
+                        .toileRow(selected: selection?.id == handout.id)
                         .tag(Optional(handout))
                         .draggable("handout:\(handout.id.uuidString)")
                         .contextMenu {
@@ -2307,6 +2322,7 @@ struct TrashListView: View {
                 subtitle: "\(item.kindLabel)  ·  deleted \(item.deletedAt.formatted(.dateTime.day().month().year()))") {
             RowIcon(item.symbol)
         }
+        .toileRow()
         .contextMenu {
             Button("Put Back", systemImage: "arrow.uturn.backward") { putBack(item) }
             Divider()
@@ -2548,10 +2564,12 @@ struct TemplateListView: View {
                 Section("Built in") {
                     ForEach(pages) { template in
                         ListRow(template.name, subtitle: "Page") { RowIcon(template.symbol) }
+                            .toileRow(selected: selectionID.wrappedValue == "page:" + template.id)
                             .tag("page:" + template.id)
                     }
                     ForEach(builtIns) { template in
                         ListRow(template.name, subtitle: "Measurements") { RowIcon("ruler") }
+                            .toileRow(selected: selectionID.wrappedValue == "builtin:" + template.id)
                             .tag("builtin:" + template.id)
                     }
                 }
@@ -2562,6 +2580,7 @@ struct TemplateListView: View {
                             subtitle: template.kind.label) {
                         RowIcon(TemplateDetailView.symbol(for: template.kind))
                     }
+                    .toileRow(selected: selectionID.wrappedValue == template.id.uuidString)
                     .tag(template.id.uuidString)
                     .contextMenu {
                         RenameButton(template.name) { renaming = $0 } apply: { template.name = $0 }
@@ -2575,6 +2594,7 @@ struct TemplateListView: View {
                     Text("Save any block as a template from its ⋯ menu.")
                         .font(.toile(.caption))
                         .foregroundStyle(Color.secondary)
+                        .toileRow()
                 }
             }
         }
@@ -3036,17 +3056,19 @@ struct SearchEverywhereView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .toileRow()
                     }
                 }
             }
             if !tutorials.isEmpty || !foundVideos.isEmpty {
                 Section("Tutorials") {
-                    ForEach(tutorials, id: \.id) { LinkRow(item: $0, playing: $playing) }
+                    ForEach(tutorials, id: \.id) { LinkRow(item: $0, playing: $playing).toileRow() }
                     ForEach(foundVideos, id: \.id) { asset in
                         ListRow(asset.originalFilename,
                                 subtitle: ByteCountFormatter.string(fromByteCount: Int64(asset.byteSize), countStyle: .file)) {
                             RowIcon("play.rectangle")
                         }
+                        .toileRow()
                     }
                 }
             }
@@ -3061,17 +3083,18 @@ struct SearchEverywhereView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .toileRow()
                     }
                 }
             }
             if !toRead.isEmpty {
                 Section("To Read & Watch") {
-                    ForEach(toRead, id: \.id) { LinkRow(item: $0, playing: $playing) }
+                    ForEach(toRead, id: \.id) { LinkRow(item: $0, playing: $playing).toileRow() }
                 }
             }
             if !inbox.isEmpty {
                 Section("Inbox") {
-                    ForEach(inbox, id: \.id) { LinkRow(item: $0, playing: $playing) }
+                    ForEach(inbox, id: \.id) { LinkRow(item: $0, playing: $playing).toileRow() }
                 }
             }
             if !foundSewing.isEmpty {
@@ -3084,6 +3107,7 @@ struct SearchEverywhereView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .toileRow()
                     }
                 }
             }
@@ -3098,6 +3122,7 @@ struct SearchEverywhereView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .toileRow()
                     }
                 }
             }
@@ -3157,6 +3182,7 @@ struct SewingListView: View {
                 subtitle: order.isTemplate ? "\(order.steps.count) steps" : order.progressText) {
             RowIcon(order.symbol)
         }
+        .toileRow(selected: selection?.id == order.id)
         .tag(order.id)
         .contextMenu {
             RenameButton(order.name) { renaming = $0 } apply: { order.name = $0 }
