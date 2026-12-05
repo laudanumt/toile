@@ -163,6 +163,9 @@ struct LibraryView: View {
     @State private var selectedHandout: Handout?
     @State private var selectedReference: ReferenceItem?
     @State private var selectedSewing: SewingOrder?
+    /// A handout list is in Select mode (it reports this up), so the bottom bar is
+    /// its Move and Trash, not search and +.
+    @State private var listSelecting = false
     @State private var selectedTemplate: BlockTemplate?
     @State private var selectedBuiltIn: MeasurementTemplate?
     @State private var selectedPageTemplate: PageTemplate?
@@ -344,10 +347,12 @@ struct LibraryView: View {
                     HandoutListView(search: search, projectID: id, library: library,
                                     sort: sortField, ascending: sortAscending,
                                     selection: $selectedHandout, mode: viewMode, onOpen: openCard)
+                        .onPreferenceChange(ListSelectingKey.self) { listSelecting = $0 }
                 case .builtin(.handouts), nil:
                     HandoutListView(search: search, projectID: nil, library: library,
                                     sort: sortField, ascending: sortAscending,
                                     selection: $selectedHandout, mode: viewMode, onOpen: openCard)
+                        .onPreferenceChange(ListSelectingKey.self) { listSelecting = $0 }
                 }
                 }
             }
@@ -432,10 +437,14 @@ struct LibraryView: View {
                 if showsSortMenu {
                     ToolbarItem(placement: .topBarTrailing) { sortMenu }
                 }
-                if selection != .builtin(.trash) && selection != .builtin(.templates) {
-                    BottomAddButton(search: true) { newItemMenuItems }
-                } else {
-                    DefaultToolbarItem(kind: .search, placement: .bottomBar)
+                // While a list is selecting, its own Move and Trash bar takes the
+                // bottom, as in Notes: no search and no + beside them.
+                if !listSelecting {
+                    if selection != .builtin(.trash) && selection != .builtin(.templates) {
+                        BottomAddButton(search: true) { newItemMenuItems }
+                    } else {
+                        DefaultToolbarItem(kind: .search, placement: .bottomBar)
+                    }
                 }
                 #endif
             }
@@ -573,6 +582,7 @@ struct LibraryView: View {
             selectedHandout = nil
             selectedReference = nil
             selectedSewing = nil
+            listSelecting = false
             selectedTemplate = nil
                 selectedBuiltIn = nil; selectedPageTemplate = nil
         }
@@ -1558,6 +1568,7 @@ struct HandoutListView: View {
             }
         }
         #if os(iOS)
+        .preference(key: ListSelectingKey.self, value: isSelecting)
         .toolbar {
             if mode == .list && !filtered.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -3638,3 +3649,11 @@ struct BottomAddButton<Items: View>: ToolbarContent {
     }
 }
 #endif
+
+
+/// Whether a list below is in Select mode, passed up so the screen's own bottom bar
+/// can make way for the list's Move and Trash buttons.
+struct ListSelectingKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
