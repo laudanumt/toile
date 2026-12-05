@@ -186,6 +186,7 @@ struct LibraryView: View {
     @AppStorage("librarySortField") private var sortField: LibrarySort = .dateModified
     @AppStorage("librarySortAscending") private var sortAscending = false
     @AppStorage(SectionIconStyle.storageKey) private var iconStyle: SectionIconStyle = .mix
+    @AppStorage(HomeTextStyle.storageKey) private var textStyle: HomeTextStyle = .things
 
     var body: some View {
         splitView
@@ -268,6 +269,13 @@ struct LibraryView: View {
                         Menu("Icon Style", systemImage: "square.grid.2x2") {
                             Picker("Icon Style", selection: $iconStyle) {
                                 ForEach(SectionIconStyle.allCases) { style in
+                                    Text(style.title).tag(style)
+                                }
+                            }
+                        }
+                        Menu("Text Style", systemImage: "textformat") {
+                            Picker("Text Style", selection: $textStyle) {
+                                ForEach(HomeTextStyle.allCases) { style in
                                     Text(style.title).tag(style)
                                 }
                             }
@@ -1047,12 +1055,17 @@ struct LibraryView: View {
                                         @ViewBuilder icon: () -> Icon) -> some View {
         HStack(spacing: 10) {
             icon()
+            #if os(iOS)
+            Text(title).lineLimit(1).font(textStyle.titleFont)
+            #else
             Text(title).lineLimit(1)
+            #endif
             Spacer(minLength: 4)
             #if os(iOS)
             // Every row shows its count on a phone, as in Notes, zero included.
             if let count {
                 Text("\(count)")
+                    .font(textStyle.countFont)
                     .foregroundStyle(Color.secondary)
                     .monospacedDigit()
             }
@@ -1829,6 +1842,7 @@ struct LinkFilingMenu: View {
 #if os(iOS)
 /// A shared thing shown right on the home screen, to drag onto a section.
 struct InboxHomeRow: View {
+    @AppStorage(HomeTextStyle.storageKey) private var homeTextStyle: HomeTextStyle = .things
     @State private var renaming: RenameRequest?
     var link: ReadLaterItem? = nil
     var handout: Handout? = nil
@@ -1854,6 +1868,7 @@ struct InboxHomeRow: View {
                     .frame(width: 30)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(link?.title ?? handout?.title ?? "")
+                        .font(homeTextStyle.titleFont)
                         .lineLimit(2)
                         .foregroundStyle(Color.primary)
                     Text(source).font(.toile(.footnote)).foregroundStyle(Color.secondary)
@@ -3215,6 +3230,52 @@ struct SewingListView: View {
     }
 }
 
+
+// MARK: - Home text styles
+
+/// How the home screen's row names are set. Things sets them in Apple's system
+/// font, semibold and a size up from body; these are that and four neighbours to
+/// choose between, from the home screen's ⋯. Each follows the reader's text size.
+enum HomeTextStyle: String, CaseIterable, Identifiable {
+    case things, sfBold, rounded, firaSemi, firaRegular
+
+    static let storageKey = "homeTextStyle"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .things: return "Things"
+        case .sfBold: return "SF Bold"
+        case .rounded: return "SF Rounded"
+        case .firaSemi: return "Fira Semibold"
+        case .firaRegular: return "Fira Regular"
+        }
+    }
+
+    /// The row name: 20 pt (title 3) for the four heavier styles, the old 19 pt Fira
+    /// for the baseline.
+    var titleFont: Font {
+        switch self {
+        case .things: return .system(.title3, weight: .semibold)
+        case .sfBold: return .system(.title3, weight: .bold)
+        case .rounded: return .system(.title3, design: .rounded, weight: .semibold)
+        case .firaSemi: return .custom("FiraSans-SemiBold", size: 20, relativeTo: .title3)
+        case .firaRegular: return .custom("FiraSans-Regular", size: 19, relativeTo: .body)
+        }
+    }
+
+    /// The count beside it: the same face and size, regular, so it reads as grey
+    /// information rather than a second name.
+    var countFont: Font {
+        switch self {
+        case .things, .sfBold: return .system(.title3)
+        case .rounded: return .system(.title3, design: .rounded)
+        case .firaSemi: return .custom("FiraSans-Regular", size: 20, relativeTo: .title3)
+        case .firaRegular: return .custom("FiraSans-Regular", size: 19, relativeTo: .body)
+        }
+    }
+}
 
 // MARK: - Section icon styles
 
