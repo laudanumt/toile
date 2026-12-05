@@ -26,7 +26,7 @@ final class SharedInboxTests: XCTestCase {
 
     func testFilingLinks() {
         let item = ReadLaterItem(title: "youtu.be", urlString: "https://youtu.be/abc")
-        XCTAssertEqual(item.place, .readLater, "links saved before the Inbox were in To Read & Watch")
+        XCTAssertEqual(item.place, .readLater, "links saved before the Inbox were in Media & Watch")
         item.file(in: .inbox)
         XCTAssertEqual(item.place, .inbox)
         item.file(in: .tutorials)

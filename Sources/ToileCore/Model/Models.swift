@@ -340,7 +340,7 @@ public final class ReadLaterItem {
     /// When this was moved to the Trash.
     public var deletedAt: Date?
     /// Where it is filed. Nil for links saved before the Inbox existed, which were
-    /// all in To Read & Watch.
+    /// all in Media.
     public var placeRaw: String?
 
     public init(title: String, urlString: String? = nil, kind: ReadLaterKind = .article) {

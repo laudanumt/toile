@@ -62,6 +62,11 @@ public enum DS {
         /// Cards and blocks that sit on the background: white in light mode, so they
         /// read as raised, as on Apple's grouped screens.
         public static let card = Color(light: .white, dark: darkCard)
+        /// Behind the sidebar on iPad: a warm paper tone, a shade off the grey-green
+        /// of the pages beside it, so the two columns read as different surfaces
+        /// without a line between them. Dark mode keeps the plain background.
+        public static let sidebar = Color(light: Color(red: 0xF5 / 255, green: 0xF1 / 255, blue: 0xE8 / 255),
+                                          dark: systemBackground)
 
         #if os(iOS)
         private static let systemBackground = Color(uiColor: .systemBackground)

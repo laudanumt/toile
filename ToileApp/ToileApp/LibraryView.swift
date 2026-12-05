@@ -19,7 +19,7 @@ enum LibrarySection: String, Hashable, CaseIterable, Identifiable {
         case .handouts: return "Handouts"
         case .videos: return "Tutorials"
         case .references: return "References"
-        case .readLater: return "To Read & Watch"
+        case .readLater: return "Media"
         case .sewing: return "Sewing"
         case .templates: return "Templates"
         case .trash: return "Trash"
@@ -250,6 +250,11 @@ struct LibraryView: View {
                 sidebarList
                 #endif
             }
+            #if os(iOS)
+            // Beside a page, the sidebar is its own surface and takes the warmer
+            // tone. On a phone it is the whole screen, so it stays the page colour.
+            .background(isNarrow ? DS.Palette.background : DS.Palette.sidebar)
+            #endif
             .navigationSplitViewColumnWidth(min: 200, ideal: 220)
             #if os(iOS)
             // The opening screen, laid out like Notes' Folders: large title, grouped
@@ -554,6 +559,12 @@ struct LibraryView: View {
             }
             #endif
         }
+        // The Mac searches from the window toolbar, at the trailing edge, the way
+        // Finder and Mail do. It drives the same search as the other platforms;
+        // only where the field sits differs.
+        #if os(macOS)
+        .searchable(text: $search, placement: .toolbar, prompt: "Search or #tag")
+        #endif
         .fileImporter(isPresented: $showingImporter,
                       allowedContentTypes: [.pdf, .image, .movie, .rtf, .plainText, .item],
                       allowsMultipleSelection: true) { result in
@@ -624,7 +635,7 @@ struct LibraryView: View {
         .sheet(isPresented: $showingAddLink) {
             AddLinkSheet { title, url, kind in
                 let item = ReadLaterItem(title: title, urlString: url.absoluteString, kind: kind)
-                // Saved where you are: the Inbox, Tutorials, or To Read & Watch.
+                // Saved where you are: the Inbox, Tutorials, or Media.
                 switch selection {
                 case .builtin(.inbox): item.file(in: .inbox)
                 case .builtin(.videos): item.file(in: .tutorials)
@@ -656,7 +667,7 @@ struct LibraryView: View {
             ContentUnavailableView("Tutorials", systemImage: "play.rectangle",
                                    description: Text("Save a video link with +, share one from YouTube, or import video files with File ▸ Import Files… (⇧⌘I)."))
         case .builtin(.readLater):
-            ContentUnavailableView("To Read & Watch", systemImage: "bookmark",
+            ContentUnavailableView("Media", systemImage: "bookmark",
                                    description: Text("Press play on a video to watch it in the list, or open a link in your browser."))
         case .builtin(.templates):
             ContentUnavailableView("Templates", systemImage: "square.on.square",
@@ -938,7 +949,6 @@ struct LibraryView: View {
             }
             .padding(.vertical, 12)
         }
-        .background(DS.Palette.background)
     }
 
     private func open(_ item: SidebarItem) {
@@ -1824,7 +1834,7 @@ struct AssetListView: View {
     }
 }
 
-/// Saved links in one place: To Read & Watch, or the Inbox. Each row can be
+/// Saved links in one place: Media, or the Inbox. Each row can be
 /// dragged onto a section in the sidebar to file it.
 struct ReadLaterListView: View {
     let search: String
@@ -2162,7 +2172,7 @@ struct LinkFilingMenu: View {
             Button { item.file(in: .tutorials) } label: { Label("Move to Tutorials", systemImage: "play.rectangle") }
         }
         if item.place != .readLater {
-            Button { item.file(in: .readLater) } label: { Label("Move to To Read & Watch", systemImage: "bookmark") }
+            Button { item.file(in: .readLater) } label: { Label("Move to Media", systemImage: "bookmark") }
         }
         if item.place != .inbox {
             Button { item.file(in: .inbox) } label: { Label("Move to Inbox", systemImage: "tray") }
@@ -3457,7 +3467,7 @@ struct SearchEverywhereView: View {
                 }
             }
             if !toRead.isEmpty {
-                Section("To Read & Watch") {
+                Section("Media") {
                     ForEach(toRead, id: \.id) { LinkRow(item: $0, playing: $playing).toileRow() }
                 }
             }
@@ -3623,8 +3633,9 @@ extension View {
     ///
     /// On a phone each screen stands alone, so the list carries its own field. On a
     /// wide iPad both columns are on screen at once and the sidebar's field already
-    /// searches the whole library, so this column goes without. The Mac has no
-    /// field in its sidebar, so there the list keeps one either way.
+    /// searches the whole library, so this column goes without. The Mac keeps its
+    /// field in the window toolbar instead, where a Mac app puts search, so this
+    /// column goes without there too.
     @ViewBuilder
     func searchableWhenNarrow(text: Binding<String>, narrow: Bool, prompt: String) -> some View {
         #if os(iOS)
@@ -3634,7 +3645,7 @@ extension View {
             self
         }
         #else
-        searchable(text: text, prompt: prompt)
+        self
         #endif
     }
 }
