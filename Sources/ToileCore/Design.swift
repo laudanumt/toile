@@ -446,6 +446,16 @@ public extension ListRow where Trailing == EmptyView {
 }
 
 /// The small icon in front of a row, one size everywhere.
+public extension DS {
+    /// The home screen's section and project names, after Things: Apple's own face,
+    /// semibold and a size up from body, so the list reads as a set of places rather
+    /// than a page of text. It follows the reader's text size.
+    static var homeRowTitle: Font { .system(.title3, weight: .semibold) }
+    /// The count beside a name: the same face and size, regular, so it reads as
+    /// quiet information rather than a second name.
+    static var homeRowCount: Font { .system(.title3) }
+}
+
 public struct RowIcon: View {
     let name: String
     public init(_ name: String) { self.name = name }

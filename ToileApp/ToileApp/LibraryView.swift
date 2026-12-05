@@ -53,10 +53,8 @@ enum LibrarySection: String, Hashable, CaseIterable, Identifiable {
         }
     }
 
-    /// The section's drawn icon in the chosen style, in Assets.xcassets.
-    func iconAsset(_ style: SectionIconStyle) -> String {
-        style.asset(for: self)
-    }
+    /// The section's drawn icon in Assets.xcassets.
+    var iconAsset: String { "section.\(iconName)" }
 
     var sidebarSymbol: String {
         switch self {
@@ -189,18 +187,26 @@ struct LibraryView: View {
     @AppStorage("librarySortField") private var sortField: LibrarySort = .dateModified
     @AppStorage("librarySortAscending") private var sortAscending = false
     @AppStorage(ListViewModes.storageKey) private var viewModes = ""
-    @AppStorage(SectionIconStyle.storageKey) private var iconStyle: SectionIconStyle = .mix
-    @AppStorage(HomeTextStyle.storageKey) private var textStyle: HomeTextStyle = .things
+    /// Why iCloud is not syncing, if it is not. Read from a stored copy rather
+    /// than straight off ToileApp, so the warning appears when sync fails rather
+    /// than whenever the screen happens to be drawn again.
+    @State private var syncProblem: String? = ToileApp.syncProblem
 
     var body: some View {
         splitView
             .task {
                 collectShared()
                 renameOldMeasurementTitles()
+                syncProblem = ToileApp.syncProblem
                 await fillMissingHeadlines()
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { collectShared() }
+            }
+            // Sync can fail long after launch, so the warning listens rather than
+            // waiting to be asked.
+            .onReceive(NotificationCenter.default.publisher(for: .toileSyncChanged)) { _ in
+                syncProblem = ToileApp.syncProblem
             }
             #if DEBUG
             .task {
@@ -266,30 +272,9 @@ struct LibraryView: View {
                 // A name, not a button: no glass capsule behind it.
                 .sharedBackgroundVisibility(.hidden)
                 // No Edit: projects are reordered, renamed and deleted by touching
-                // and holding one, which is all Edit was for.
+                // and holding one, which is all Edit was for. Nothing else sits up
+                // here either, so + at the bottom is the home screen's only button.
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
-                // Small settings that belong to the whole library, kept out of +.
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Menu("Icon Style", systemImage: "square.grid.2x2") {
-                            Picker("Icon Style", selection: $iconStyle) {
-                                ForEach(SectionIconStyle.allCases) { style in
-                                    Text(style.title).tag(style)
-                                }
-                            }
-                        }
-                        Menu("Text Style", systemImage: "textformat") {
-                            Picker("Text Style", selection: $textStyle) {
-                                ForEach(HomeTextStyle.allCases) { style in
-                                    Text(style.title).tag(style)
-                                }
-                            }
-                        }
-                    } label: {
-                        Image(systemName: "ellipsis")
-                    }
-                    .accessibilityLabel("More")
-                }
                 BottomAddButton(search: true) {
                     newHandoutItems(run: newHandoutFromHome)
                     Divider()
@@ -301,7 +286,7 @@ struct LibraryView: View {
             #else
             .safeAreaInset(edge: .bottom) {
                 VStack(alignment: .leading, spacing: 0) {
-                if let problem = ToileApp.syncProblem {
+                if let problem = syncProblem {
                     Label("iCloud sync is off", systemImage: "exclamationmark.icloud")
                         .font(.toile(.caption))
                         .foregroundStyle(Color.orange)
@@ -347,13 +332,13 @@ struct LibraryView: View {
                 case .project(let id):
                     HandoutListView(search: search, projectID: id, library: library,
                                     sort: sortField, ascending: sortAscending,
-                                    selection: $selectedHandout, mode: viewMode, onOpen: openCard)
-                        .onPreferenceChange(ListSelectingKey.self) { listSelecting = $0 }
+                                    selection: $selectedHandout, mode: viewMode,
+                                    isSelecting: $listSelecting, onOpen: openCard)
                 case .builtin(.handouts), nil:
                     HandoutListView(search: search, projectID: nil, library: library,
                                     sort: sortField, ascending: sortAscending,
-                                    selection: $selectedHandout, mode: viewMode, onOpen: openCard)
-                        .onPreferenceChange(ListSelectingKey.self) { listSelecting = $0 }
+                                    selection: $selectedHandout, mode: viewMode,
+                                    isSelecting: $listSelecting, onOpen: openCard)
                 }
                 }
             }
@@ -667,9 +652,9 @@ struct LibraryView: View {
         // Drawn in full colour, like the section icons in Things.
         #if os(iOS)
         // 32 pt, as large as Things draws its list icons.
-        Image(item.iconAsset(iconStyle)).resizable().scaledToFit().frame(width: 32, height: 32).frame(width: 36)
+        Image(item.iconAsset).resizable().scaledToFit().frame(width: 32, height: 32).frame(width: 36)
         #else
-        Image(item.iconAsset(iconStyle)).resizable().scaledToFit().frame(width: 20, height: 20).frame(width: 22, height: 22)
+        Image(item.iconAsset).resizable().scaledToFit().frame(width: 20, height: 20).frame(width: 22, height: 22)
         #endif
     }
 
@@ -806,7 +791,7 @@ struct LibraryView: View {
 
         #if os(iOS)
         // Only a sync warning is left here.
-        if ToileApp.syncProblem != nil {
+        if syncProblem != nil {
             Section {
             } footer: {
                 Label("iCloud sync is off", systemImage: "exclamationmark.icloud")
@@ -863,7 +848,14 @@ struct LibraryView: View {
                             withAnimation { projectsExpanded.toggle() }
                         } label: {
                             HStack {
-                                Text("Projects").textCase(.uppercase).font(.toile(.title3).bold()).foregroundStyle(Color.primary)
+                                // Set like the TOILE wordmark above it, in SF Pro
+                                // Black, but at the size it already had, so it reads
+                                // as the same hand without shouting over the name.
+                                Text("Projects")
+                                    .textCase(.uppercase)
+                                    .font(.system(.title3, design: .default, weight: .black))
+                                    .tracking(1)
+                                    .foregroundStyle(Color.primary)
                                 Spacer()
                                 Image(systemName: "chevron.down")
                                     .rotationEffect(.degrees(projectsExpanded ? 0 : -90))
@@ -902,7 +894,7 @@ struct LibraryView: View {
                         sidebarRow(LibrarySection.trash.title, count: count(for: .trash)) { sectionIcon(.trash) }
                     }
                 }
-                if ToileApp.syncProblem != nil {
+                if syncProblem != nil {
                     Label("iCloud sync is off", systemImage: "exclamationmark.icloud")
                         .foregroundStyle(Color.orange)
                         .padding(.horizontal, 20)
@@ -980,12 +972,15 @@ struct LibraryView: View {
     }
 
     /// Takes in whatever was shared to Toile from other apps since it was last open.
-    /// The two model-measurement templates were renamed "Measurements · Female" and
-    /// "Measurements · Male". Handouts already made from them took the old title
-    /// with them, so those are renamed once too; a title the user changed is left.
+    /// The two model-measurement templates were renamed "Measurements Female" and
+    /// "Measurements Male". Handouts already made from them took the old title with
+    /// them, so those are renamed once too, including the short-lived dotted form
+    /// some devices already wrote; a title the user changed is left.
     private func renameOldMeasurementTitles() {
-        let renames = ["Model measurements (womenswear)": "Measurements \u{00B7} Female",
-                       "Model measurements (menswear)": "Measurements \u{00B7} Male"]
+        let renames = ["Model measurements (womenswear)": "Measurements Female",
+                       "Model measurements (menswear)": "Measurements Male",
+                       "Measurements \u{00B7} Female": "Measurements Female",
+                       "Measurements \u{00B7} Male": "Measurements Male"]
         guard let all = try? context.fetch(FetchDescriptor<Handout>()) else { return }
         for handout in all {
             if let new = renames[handout.title] { handout.title = new }
@@ -1076,7 +1071,7 @@ struct LibraryView: View {
         HStack(spacing: 10) {
             icon()
             #if os(iOS)
-            Text(title).lineLimit(1).font(textStyle.titleFont)
+            Text(title).lineLimit(1).font(DS.homeRowTitle)
             #else
             Text(title).lineLimit(1)
             #endif
@@ -1085,7 +1080,7 @@ struct LibraryView: View {
             // Every row shows its count on a phone, as in Notes, zero included.
             if let count {
                 Text("\(count)")
-                    .font(textStyle.countFont)
+                    .font(DS.homeRowCount)
                     .foregroundStyle(Color.secondary)
                     .monospacedDigit()
             }
@@ -1187,6 +1182,16 @@ struct LibraryView: View {
         (selection != .builtin(.trash) && selection != .builtin(.templates)) || showsSortMenu
     }
 
+    /// Picking several at once is only for the handout lists, and only as a list:
+    /// a gallery has no ticks.
+    private var canSelectHandouts: Bool {
+        guard viewMode == .list else { return false }
+        switch selection {
+        case .builtin(.handouts), .project, nil: return true
+        default: return false
+        }
+    }
+
     /// Tutorials come from the files themselves, and the Trash is always newest first,
     /// so neither of them has anything to sort.
     private var showsSortMenu: Bool {
@@ -1226,6 +1231,16 @@ struct LibraryView: View {
 
     private var sortMenu: some View {
         Menu {
+            // Picking several at once starts here rather than from a button of its
+            // own: it belongs with how the list is shown, not beside the title.
+            if canSelectHandouts {
+                Button {
+                    withAnimation { listSelecting.toggle() }
+                } label: {
+                    Label(listSelecting ? "Done" : "Select", systemImage: "checkmark.circle")
+                }
+                Divider()
+            }
             // As in Notes and Files: how the list looks first, then its order.
             if let key = viewModeKey {
                 Section("View as") {
@@ -1508,17 +1523,20 @@ struct HandoutListView: View {
     /// The handouts waiting for a new project made from "New Project…".
     @State private var movingToNewProject: [Handout] = []
     /// iPhone and iPad: Select turns on ticks, and a bar at the bottom moves the
-    /// ticked handouts together.
-    @State private var isSelecting = false
+    /// ticked handouts together. Select itself is in the screen's sort menu, which
+    /// is above this view, so the state is held there and passed in.
+    @Binding var isSelecting: Bool
     @State private var picked: Set<UUID> = []
 
     init(search: String, projectID: UUID?, library: LibraryStore,
          sort: LibrarySort, ascending: Bool, selection: Binding<Handout?>,
-         mode: ListViewMode = .list, onOpen: @escaping (Handout) -> Void = { _ in }) {
+         mode: ListViewMode = .list, isSelecting: Binding<Bool> = .constant(false),
+         onOpen: @escaping (Handout) -> Void = { _ in }) {
         self.search = search
         self.projectID = projectID
         self.library = library
         self._selection = selection
+        self._isSelecting = isSelecting
         self.mode = mode
         self.onOpen = onOpen
         let order: SortOrder = ascending ? .forward : .reverse
@@ -1581,19 +1599,9 @@ struct HandoutListView: View {
             }
         }
         #if os(iOS)
-        .preference(key: ListSelectingKey.self, value: isSelecting)
+        // Leaving Select, however it was left, drops the ticks.
+        .onChange(of: isSelecting) { _, on in if !on { picked = [] } }
         .toolbar {
-            if mode == .list && !filtered.isEmpty {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(isSelecting ? "Done" : "Select") {
-                        withAnimation {
-                            isSelecting.toggle()
-                            picked = []
-                        }
-                    }
-                    .fontWeight(isSelecting ? .semibold : .regular)
-                }
-            }
             if isSelecting {
                 ToolbarItem(placement: .bottomBar) {
                     Menu {
@@ -1656,7 +1664,15 @@ struct HandoutListView: View {
 
     private func row(for handout: Handout) -> some View {
         ListRow(handout.title.isEmpty ? "Untitled" : handout.title,
-                subtitle: handoutSubtitle(handout))
+                subtitle: handoutSubtitle(handout)) {
+            // What kind of page it is, told at a glance: a pattern card, a fitting,
+            // a collection, and so on. Worked out in HandoutKind, not here.
+            Image(handout.kind.iconAsset)
+                .resizable().scaledToFit()
+                .frame(width: 24, height: 24)
+                .frame(width: 26)
+                .accessibilityLabel(handout.kind.title)
+        }
         .toileRow(selected: selection?.id == handout.id)
         .tag(handout.id)
         .contextMenu { menu(for: handout) }
@@ -2123,7 +2139,6 @@ struct LinkFilingMenu: View {
 #if os(iOS)
 /// A shared thing shown right on the home screen, to drag onto a section.
 struct InboxHomeRow: View {
-    @AppStorage(HomeTextStyle.storageKey) private var homeTextStyle: HomeTextStyle = .things
     @State private var renaming: RenameRequest?
     var link: ReadLaterItem? = nil
     var handout: Handout? = nil
@@ -2149,7 +2164,7 @@ struct InboxHomeRow: View {
                     .frame(width: 30)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(link?.title ?? handout?.title ?? "")
-                        .font(homeTextStyle.titleFont)
+                        .font(DS.homeRowTitle)
                         .lineLimit(2)
                         .foregroundStyle(Color.primary)
                     Text(source).font(.toile(.footnote)).foregroundStyle(Color.secondary)
@@ -3512,118 +3527,6 @@ struct SewingListView: View {
 }
 
 
-// MARK: - Home text styles
-
-/// How the home screen's row names are set. Things sets them in Apple's system
-/// font, semibold and a size up from body; these are that and four neighbours to
-/// choose between, from the home screen's ⋯. Each follows the reader's text size.
-enum HomeTextStyle: String, CaseIterable, Identifiable {
-    case things, sfBold, rounded, firaSemi, firaRegular
-
-    static let storageKey = "homeTextStyle"
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .things: return "Things"
-        case .sfBold: return "SF Bold"
-        case .rounded: return "SF Rounded"
-        case .firaSemi: return "Fira Semibold"
-        case .firaRegular: return "Fira Regular"
-        }
-    }
-
-    /// The row name: 20 pt (title 3) for the four heavier styles, the old 19 pt Fira
-    /// for the baseline.
-    var titleFont: Font {
-        switch self {
-        case .things: return .system(.title3, weight: .semibold)
-        case .sfBold: return .system(.title3, weight: .bold)
-        case .rounded: return .system(.title3, design: .rounded, weight: .semibold)
-        case .firaSemi: return .custom("FiraSans-SemiBold", size: 20, relativeTo: .title3)
-        case .firaRegular: return .custom("FiraSans-Regular", size: 19, relativeTo: .body)
-        }
-    }
-
-    /// The count beside it: the same face and size, regular, so it reads as grey
-    /// information rather than a second name.
-    var countFont: Font {
-        switch self {
-        case .things, .sfBold: return .system(.title3)
-        case .rounded: return .system(.title3, design: .rounded)
-        case .firaSemi: return .custom("FiraSans-Regular", size: 20, relativeTo: .title3)
-        case .firaRegular: return .custom("FiraSans-Regular", size: 19, relativeTo: .body)
-        }
-    }
-}
-
-// MARK: - Section icon styles
-
-/// Which drawn icons the sections wear. Chosen in Settings on the Mac and from the
-/// home screen's ⋯ on iPhone and iPad; remembered on each device.
-enum SectionIconStyle: String, CaseIterable, Identifiable {
-    case mix, a, d, classic
-
-    static let storageKey = "sectionIconStyle"
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .mix: return "Mix"
-        case .a: return "Everyday"
-        case .d: return "Geometric"
-        case .classic: return "Classic"
-        }
-    }
-
-    /// The asset name for a section. Mix takes the clearer of the two flat sets for
-    /// each section: Everyday's page, photo, bookmark and button, Geometric's tray,
-    /// play circle, cube and bin.
-    func asset(for section: LibrarySection) -> String {
-        switch self {
-        case .classic: return "section.\(section.iconName)"
-        case .a: return "section.a.\(section.iconName)"
-        case .d: return "section.d.\(section.iconName)"
-        case .mix:
-            switch section {
-            case .inbox, .videos, .templates, .trash: return "section.d.\(section.iconName)"
-            default: return "section.a.\(section.iconName)"
-            }
-        }
-    }
-}
-
-#if os(macOS)
-/// The icon choice in Settings: each style with its eight icons beside it.
-struct IconSettingsView: View {
-    @AppStorage(SectionIconStyle.storageKey) private var iconStyle: SectionIconStyle = .mix
-
-    var body: some View {
-        Form {
-            Picker("Section icons", selection: $iconStyle) {
-                ForEach(SectionIconStyle.allCases) { style in
-                    HStack(spacing: 12) {
-                        Text(style.title).frame(width: 80, alignment: .leading)
-                        HStack(spacing: 6) {
-                            ForEach(LibrarySection.allCases) { section in
-                                Image(style.asset(for: section))
-                                    .resizable().scaledToFit()
-                                    .frame(width: 20, height: 20)
-                            }
-                        }
-                    }
-                    .tag(style)
-                }
-            }
-            .pickerStyle(.radioGroup)
-        }
-        .padding(20)
-        .frame(width: 600, height: 380, alignment: .topLeading)
-    }
-}
-#endif
 
 
 #if os(iOS)
@@ -3662,11 +3565,3 @@ struct BottomAddButton<Items: View>: ToolbarContent {
     }
 }
 #endif
-
-
-/// Whether a list below is in Select mode, passed up so the screen's own bottom bar
-/// can make way for the list's Move and Trash buttons.
-struct ListSelectingKey: PreferenceKey {
-    static let defaultValue = false
-    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
-}

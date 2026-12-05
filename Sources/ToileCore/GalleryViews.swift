@@ -40,11 +40,11 @@ public enum ListViewModes {
 // MARK: - Thumbnails
 
 /// What a card shows at its top: a picture from the handout, the first page of its
-/// PDF, or, when it has neither, a symbol for the kind of page it is.
+/// PDF, or, when it has neither, the drawn icon for the kind of page it is.
 public enum CardPicture: Equatable {
     case image(URL, cacheKey: String)
     case pdf(URL, cacheKey: String)
-    case symbol(String)
+    case kind(HandoutKind)
 }
 
 /// Made pictures, kept while the app runs so scrolling back is instant.
@@ -83,25 +83,16 @@ public enum HandoutThumbnail {
                 return .pdf(library.url(forRelativePath: a.relativePath), cacheKey: a.relativePath)
             }
         }
-        return .symbol(symbol(for: blocks))
-    }
-
-    /// The symbol of the template a page was made from, when it can be told.
-    static func symbol(for blocks: [Block]) -> String {
-        let kinds = Set(blocks.map(\.kind))
-        if kinds.contains(.patternCard) { return PageTemplates.patternCard.symbol }
-        if kinds.contains(.looks) || kinds.contains(.timeline) { return PageTemplates.collection.symbol }
-        if blocks.first?.kind == .table, blocks.first?.caption == "Fitting" { return PageTemplates.fitting.symbol }
-        if kinds.contains(.sewing) { return "scissors" }
-        if blocks.first?.kind == .measurements { return "ruler" }
-        return "doc.text"
+        // What kind of page it is is worked out in one place, HandoutKind, so a
+        // card and a list row never disagree about what they are looking at.
+        return .kind(handout.kind)
     }
 
     /// Draws the picture away from the main thread. Returns nil for a symbol, or for
     /// a file that is not on this device yet.
     static func render(_ picture: CardPicture, maxPixel: CGFloat) async -> CGImage? {
         switch picture {
-        case .symbol: return nil
+        case .kind: return nil
         case .image(let url, let key), .pdf(let url, let key):
             let cacheKey = "\(key)@\(Int(maxPixel))"
             if let hit = ThumbnailCache.shared.image(cacheKey) { return hit }
@@ -142,10 +133,18 @@ public enum HandoutThumbnail {
 // MARK: - Cards
 
 /// The picture area every card shares: rounded, on the card colour, the picture
-/// filling it or a quiet symbol in the middle.
+/// filling it or, when there is none, what the card is instead.
 struct CardArtwork: View {
+    /// What fills the space when there is no picture to show.
+    enum Fallback: Equatable {
+        /// A handout's own drawn icon.
+        case kind(HandoutKind)
+        /// A plain symbol, for cards that are not handouts.
+        case symbol(String)
+    }
+
     let image: CGImage?
-    let symbol: String
+    var fallback: Fallback = .kind(.document)
     var aspect: CGFloat = 3.0 / 4.0
     var fill = true
     let isSelected: Bool
@@ -159,9 +158,19 @@ struct CardArtwork: View {
                         .resizable()
                         .aspectRatio(contentMode: fill ? .fill : .fit)
                 } else {
-                    Image(systemName: symbol)
-                        .font(.system(size: 34, weight: .regular))
-                        .foregroundStyle(Color.secondary.opacity(0.45))
+                    switch fallback {
+                    case .kind(let kind):
+                        // Its own icon, at the size it reads at, rather than a grey
+                        // glyph that says only "a page".
+                        Image(kind.iconAsset)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 44, height: 44)
+                    case .symbol(let name):
+                        Image(systemName: name)
+                            .font(.system(size: 34, weight: .regular))
+                            .foregroundStyle(Color.secondary.opacity(0.45))
+                    }
                 }
             }
             .background(DS.Palette.card)
@@ -181,7 +190,7 @@ public struct HandoutCard: View {
     let isSelected: Bool
     @Environment(\.modelContext) private var context
     @Environment(\.displayScale) private var displayScale
-    @State private var picture: CardPicture = .symbol("doc.text")
+    @State private var picture: CardPicture = .kind(.document)
     @State private var image: CGImage?
 
     public init(handout: Handout, library: LibraryStore, isSelected: Bool) {
@@ -190,16 +199,16 @@ public struct HandoutCard: View {
         self.isSelected = isSelected
     }
 
-    private var symbol: String {
-        if case .symbol(let name) = picture { return name }
-        return "doc.text"
+    private var kind: HandoutKind {
+        if case .kind(let kind) = picture { return kind }
+        return .document
     }
 
     private var isPDF: Bool { if case .pdf = picture { return true } else { return false } }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            CardArtwork(image: image, symbol: symbol, fill: !isPDF, isSelected: isSelected)
+            CardArtwork(image: image, fallback: .kind(kind), fill: !isPDF, isSelected: isSelected)
             Text(handout.title.isEmpty ? "Untitled" : handout.title)
                 .font(.toile(.subheadline).weight(.semibold))
                 .foregroundStyle(Color.primary)
@@ -221,7 +230,7 @@ public struct HandoutCard: View {
                 if library.isUsingiCloud, !library.isDownloaded(key) {
                     try? await library.ensureDownloaded(key, timeout: 20)
                 }
-            case .symbol: break
+            case .kind: break
             }
             image = await HandoutThumbnail.render(next, maxPixel: 360 * max(displayScale, 1))
         }
@@ -370,7 +379,8 @@ public struct VideoFileCard: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            CardArtwork(image: image, symbol: "play.rectangle", aspect: 16.0 / 9.0, isSelected: false)
+            CardArtwork(image: image, fallback: .symbol("play.rectangle"),
+                        aspect: 16.0 / 9.0, isSelected: false)
                 .overlay {
                     if image != nil {
                         Image(systemName: "play.circle.fill")

@@ -19,11 +19,15 @@ final class ListViewModeTests: XCTestCase {
         XCTAssertFalse(raw.contains("handouts="), "list is the default, so it is not stored")
     }
 
-    func testCardSymbolFollowsTheTemplate() {
-        let fitting = PageTemplates.fitting.makeBlocks()
-        XCTAssertEqual(HandoutThumbnail.symbol(for: fitting), PageTemplates.fitting.symbol)
-        let card = PageTemplates.patternCard.makeBlocks()
-        XCTAssertEqual(HandoutThumbnail.symbol(for: card), PageTemplates.patternCard.symbol)
-        XCTAssertEqual(HandoutThumbnail.symbol(for: []), "doc.text")
+    /// A card with no picture falls back to the page's own kind, which is worked
+    /// out in HandoutKind now rather than in the thumbnail code.
+    func testCardFallsBackToThePagesOwnKind() {
+        func kind(_ template: PageTemplate) -> HandoutKind {
+            HandoutKind.of(blocks: template.makeBlocks().map(\.kind), title: template.newTitle())
+        }
+        XCTAssertEqual(kind(PageTemplates.fitting), .fitting)
+        XCTAssertEqual(kind(PageTemplates.patternCard), .patternCard)
+        XCTAssertEqual(kind(PageTemplates.collection), .collection)
+        XCTAssertEqual(HandoutKind.of(blocks: []), .document)
     }
 }
