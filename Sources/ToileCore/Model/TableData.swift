@@ -27,6 +27,12 @@ public struct TableData: Codable, Equatable, Sendable {
         /// are kept so that turning the row back into an ordinary one loses nothing.
         public var isHeading: Bool = false
 
+        /// A heading that actually names its group. One with no words is a plain
+        /// break between groups, which a chart may rule without labelling.
+        public var isNamedHeading: Bool {
+            isHeading && !(cells.first ?? "").trimmingCharacters(in: .whitespaces).isEmpty
+        }
+
         public init(_ cells: [String], isHeading: Bool = false) {
             self.cells = cells
             self.isHeading = isHeading

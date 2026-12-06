@@ -81,6 +81,9 @@ public struct PageTemplate: Identifiable, Hashable, Sendable {
                     .init(["Chest", "38", "40", "42", "44", "46"]),
                     .init(["Waist", "32", "34", "36", "38", "40"]),
                     .init(["Hip", "39", "41", "43", "45", "47"]),
+                    // The card rules a line here and names nothing after it: the
+                    // girths end, and the flat measurements run to Back neck.
+                    .init(["", "", "", "", "", ""], isHeading: true),
                     .init(["Full length — back", "17 3/8", "18 3/4", "18 1/8", "18 1/2", "18 7/8"]),
                     .init(["Full length — front", "16 1/4", "16 5/8", "17", "17 3/8", "17 3/4"]),
                     .init(["Center length — back", "16 1/2", "16 3/4", "17", "17 1/4", "17 1/2"]),
@@ -113,6 +116,10 @@ public struct PageTemplate: Identifiable, Hashable, Sendable {
             add(.heading) { $0.text = "Notes" }
             add(.text) {
                 $0.text = """
+                The card groups its rows with ruled lines: the three girths, then a
+                block it rules off but does not name, then Leg and Length. Those
+                breaks are kept here as they are drawn.
+
                 Grading is how much a measurement grows between sizes. This card grades \
                 2" on chest, waist and hip, and every other row holds a steady step of its \
                 own. Five rows here do not, so they are copied exactly as printed rather \

@@ -83,6 +83,14 @@ struct ToileApp: App {
                 block.handout = handout
                 context.insert(block)
             }
+            // `-uiDemoChart` puts the measurement chart first, to check its bands.
+            if CommandLine.arguments.contains("-uiDemoChart") {
+                for (offset, block) in PageTemplates.maleChart.makeBlocks().enumerated() {
+                    block.order = -10 + offset
+                    block.handout = handout
+                    context.insert(block)
+                }
+            }
             // `-uiDemoCollection` puts a collection plan's looks board first.
             if CommandLine.arguments.contains("-uiDemoCollection") {
                 let board = Block(kind: .looks, order: -2)

@@ -933,7 +933,11 @@ struct TableBlockView: View {
             ForEach($table.rows) { $row in
                 Divider().gridCellUnsizedAxes(.horizontal)
                 GridRow {
-                    if row.isHeading {
+                    if row.isHeading && !row.isNamedHeading {
+                        // The rule above this row is the whole of it.
+                        Color.clear.frame(height: 1)
+                            .gridCellColumns(max(table.columns.count, 1))
+                    } else if row.isHeading {
                         // One band across the whole table: the other columns hold
                         // nothing a heading could say.
                         TextField("", text: cell($row, 0))
@@ -946,17 +950,23 @@ struct TableBlockView: View {
                             .gridCellColumns(max(table.columns.count, 1))
                     } else {
                         ForEach(table.columns.indices, id: \.self) { index in
-                            TextField("", text: cell($row, index))
+                            // The first column names the row and is usually the
+                            // longest; it wraps rather than ending in an ellipsis,
+                            // which on a narrow screen hid most of the name.
+                            TextField("", text: cell($row, index), axis: index == 0 ? .vertical : .horizontal)
                                 .textFieldStyle(.plain)
                                 .font(.toile(.callout))
                                 .monospacedDigit()
+                                .lineLimit(index == 0 ? 3 : 1)
                                 .frame(maxWidth: width(for: table.columns[index]), alignment: .leading)
                         }
                     }
                 }
-                .padding(.vertical, row.isHeading ? 7 : 6)
+                // A heading with no words is a plain break, the way a printed card
+                // rules a line between groups it does not name: no band, no label.
+                .padding(.vertical, row.isHeading ? (row.isNamedHeading ? 7 : 2) : 6)
                 .padding(.horizontal, row.isHeading ? DS.Space.s : 0)
-                .background(row.isHeading ? DS.Palette.tableHeading : .clear)
+                .background(row.isNamedHeading ? DS.Palette.tableHeading : .clear)
                 .contextMenu {
                     Button(row.isHeading ? "Make it a normal row" : "Make it a heading",
                            systemImage: row.isHeading ? "tablecells" : "textformat.size.smaller") {
