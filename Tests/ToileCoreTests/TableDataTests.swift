@@ -72,4 +72,42 @@ final class TableDataTests: XCTestCase {
         XCTAssertEqual(pasted.table, block.table)
         XCTAssertEqual(BlockTemplate(name: "Pieces", from: block).makeBlock(order: 0).table, block.table)
     }
+    // MARK: - Heading rows
+
+    /// A table saved before headings existed has no `isHeading` key at all, and
+    /// must still decode rather than throwing and losing the handout.
+    func testRowDecodesFromJSONWrittenBeforeHeadingsExisted() throws {
+        let json = Data("""
+        {"id":"B8E8B0E4-0F6E-4E5F-9A3E-0B8E6E4F1A2C","cells":["Chest","38","40"]}
+        """.utf8)
+        let row = try JSONDecoder().decode(TableData.Row.self, from: json)
+        XCTAssertEqual(row.cells, ["Chest", "38", "40"])
+        XCTAssertFalse(row.isHeading)
+    }
+
+    func testHeadingRowsAreLeftOutOfTotals() {
+        var table = TableData(columns: [.init("Piece"), .init("Cut", numeric: true)], emptyRows: 0, showsTotal: true)
+        table.rows = [.init(["BODY", "99"], isHeading: true),
+                      .init(["Front", "2"]),
+                      .init(["Back", "1"])]
+        XCTAssertEqual(table.total(ofColumn: 1), 3)
+    }
+
+    func testPlainTextPrintsOnlyTheLabelOfAHeading() {
+        var table = TableData(columns: [.init("Piece"), .init("Cut")], emptyRows: 0)
+        table.rows = [.init(["BODY", "ignored"], isHeading: true), .init(["Front", "2"])]
+        let lines = table.plainText.split(separator: "\n").map(String.init)
+        XCTAssertTrue(lines.contains("BODY"), lines.description)
+        XCTAssertFalse(lines.contains { $0.contains("ignored") }, lines.description)
+        XCTAssertTrue(lines.contains("Front\t2"), lines.description)
+    }
+
+    func testHeadingFlagSurvivesCopyPaste() throws {
+        let block = Block(kind: .table, order: 0)
+        var table = TableData(columns: [.init("Piece"), .init("Cut")], emptyRows: 0)
+        table.rows = [.init(["BODY"], isHeading: true), .init(["Front", "2"])]
+        block.table = table
+        let pasted = try XCTUnwrap(BlockClip.decode(BlockClip(blocks: [block]).encoded()!)).makeBlocks()[0]
+        XCTAssertEqual(pasted.table?.rows.map(\.isHeading), [true, false])
+    }
 }

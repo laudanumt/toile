@@ -202,8 +202,9 @@ final class PDFExportTests: XCTestCase {
             ])),
             .paragraph(blank),                                // the String convenience
             .table(title: "Measurements (cm)",
-                   rows: [(label: "Bust", value: "92 cm", note: "bust + ease"),
-                          (label: "Waist", value: "74 cm", note: nil)]),
+                   rows: [PDFTableRow(label: "CIRCUMFERENCE", isHeading: true),
+                          PDFTableRow(label: "Bust", value: "92 cm", note: "bust + ease"),
+                          PDFTableRow(label: "Waist", value: "74 cm")]),
             .spacer(12),
             .image(Data()),                                   // unreadable: must be skipped
             .paragraph(emphasised("Finish the armhole.", bold: true, italic: true))

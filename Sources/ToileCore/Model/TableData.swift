@@ -22,7 +22,24 @@ public struct TableData: Codable, Equatable, Sendable {
     public struct Row: Codable, Equatable, Sendable, Identifiable {
         public var id: UUID = UUID()
         public var cells: [String]
-        public init(_ cells: [String]) { self.cells = cells }
+        /// A band across the table naming the group of rows under it, like
+        /// "CIRCUMFERENCE" on a sizing chart. Only the first cell is shown; the rest
+        /// are kept so that turning the row back into an ordinary one loses nothing.
+        public var isHeading: Bool = false
+
+        public init(_ cells: [String], isHeading: Bool = false) {
+            self.cells = cells
+            self.isHeading = isHeading
+        }
+
+        /// Written by hand because a synthesised decoder insists on every key, and
+        /// every table saved before headings existed has no `isHeading` in it.
+        public init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+            cells = try c.decode([String].self, forKey: .cells)
+            isHeading = try c.decodeIfPresent(Bool.self, forKey: .isHeading) ?? false
+        }
     }
 
     public var columns: [Column]
@@ -83,8 +100,9 @@ public struct TableData: Codable, Equatable, Sendable {
     /// The sum of a numeric column, or nil for a text column or one with no numbers.
     public func total(ofColumn index: Int) -> Double? {
         guard columns.indices.contains(index), columns[index].isNumeric else { return nil }
-        let numbers = rows.compactMap { row in
-            row.cells.indices.contains(index) ? Self.leadingNumber(row.cells[index]) : nil
+        let numbers = rows.compactMap { row -> Double? in
+            guard !row.isHeading, row.cells.indices.contains(index) else { return nil }
+            return Self.leadingNumber(row.cells[index])
         }
         return numbers.isEmpty ? nil : numbers.reduce(0, +)
     }
@@ -94,7 +112,7 @@ public struct TableData: Codable, Equatable, Sendable {
     public func totalText(ofColumn index: Int) -> String {
         guard let sum = total(ofColumn: index) else { return "" }
         let unit = rows.lazy.compactMap { row -> String? in
-            guard row.cells.indices.contains(index) else { return nil }
+            guard !row.isHeading, row.cells.indices.contains(index) else { return nil }
             return Self.trailingUnit(row.cells[index])
         }.first
         return Self.format(sum) + (unit.map { " " + $0 } ?? "")
@@ -164,7 +182,7 @@ public struct TableData: Codable, Equatable, Sendable {
     /// Words for search, export to other apps and the PDF.
     public var plainText: String {
         var lines = [columns.map(\.title).joined(separator: "\t")]
-        lines += rows.map { $0.cells.joined(separator: "\t") }
+        lines += rows.map { $0.isHeading ? ($0.cells.first ?? "") : $0.cells.joined(separator: "\t") }
         if showsTotal {
             lines.append((["Total"] + columns.indices.dropFirst().map { totalText(ofColumn: $0) })
                 .joined(separator: "\t"))

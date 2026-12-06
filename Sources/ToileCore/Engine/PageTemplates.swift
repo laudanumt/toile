@@ -77,7 +77,7 @@ public struct PageTemplate: Identifiable, Hashable, Sendable {
                     .init("Measurement"), .init("36"), .init("38"),
                     .init("40"), .init("42"), .init("44")
                 ], rows: [
-                    .init(["CIRCUMFERENCE", "", "", "", "", ""]),
+                    .init(["CIRCUMFERENCE", "", "", "", "", ""], isHeading: true),
                     .init(["Chest", "38", "40", "42", "44", "46"]),
                     .init(["Waist", "32", "34", "36", "38", "40"]),
                     .init(["Hip", "39", "41", "43", "45", "47"]),
@@ -96,11 +96,11 @@ public struct PageTemplate: Identifiable, Hashable, Sendable {
                     .init(["Waist arc — front", "8 1/4", "8 3/4", "9", "9 1/4", "9 1/2"]),
                     .init(["Seat depth", "7 1/2", "7 3/4", "8", "8 1/4", "8 1/2"]),
                     .init(["Back neck", "2 7/8", "3", "3 1/8", "3 1/4", "3 3/8"]),
-                    .init(["LEG", "", "", "", "", ""]),
+                    .init(["LEG", "", "", "", "", ""], isHeading: true),
                     .init(["Thigh", "22", "23 1/4", "24 1/2", "25 3/4", "27"]),
                     .init(["Knee", "15", "15 1/2", "16", "16 1/2", "17"]),
                     .init(["Calf", "14", "14 1/2", "15", "15 1/2", "16"]),
-                    .init(["LENGTH", "", "", "", "", ""]),
+                    .init(["LENGTH", "", "", "", "", ""], isHeading: true),
                     .init(["Ankle", "9", "9 1/2", "10", "10 1/2", "11"]),
                     .init(["Waist to ankle", "37 1/2", "37 3/4", "38", "38 1/4", "38 1/2"]),
                     .init(["Waist to knee", "23", "23 1/4", "23 1/2", "23 3/4", "24"]),

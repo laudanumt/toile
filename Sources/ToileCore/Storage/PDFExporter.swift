@@ -8,11 +8,27 @@ import ImageIO
 ///
 /// Text carries its formatting: the three text cases take an `AttributedString` so bold,
 /// italic and underline reach the page instead of being flattened on the way out.
+/// One line of a table on the page. A heading names the group of rows beneath it
+/// and carries no value of its own.
+public struct PDFTableRow: Sendable {
+    public var label: String
+    public var value: String
+    public var note: String?
+    public var isHeading: Bool
+
+    public init(label: String, value: String = "", note: String? = nil, isHeading: Bool = false) {
+        self.label = label
+        self.value = value
+        self.note = note
+        self.isHeading = isHeading
+    }
+}
+
 public enum PDFElement: Sendable {
     case heading(AttributedString)
     case subheading(AttributedString)
     case paragraph(AttributedString)
-    case table(title: String?, rows: [(label: String, value: String, note: String?)])
+    case table(title: String?, rows: [PDFTableRow])
     case image(Data)
     /// A pattern card drawn as the printed form, not as a list.
     case patternCard(PatternCardPDF)
@@ -372,7 +388,7 @@ public struct HandoutPDFExporter {
             return max(0, rect.maxY - bottomOfLastLine)
         }
 
-        mutating func drawTable(_ rows: [(label: String, value: String, note: String?)]) {
+        mutating func drawTable(_ rows: [PDFTableRow]) {
             let rowHeight = options.bodyFontSize + 10
             let valueColumnWidth: CGFloat = 110
 
@@ -380,6 +396,25 @@ public struct HandoutPDFExporter {
                 ensure(rowHeight)
 
                 let baseline = cursorY - options.bodyFontSize - 2
+
+                if row.isHeading {
+                    // A band the width of the page, as on screen: the warm tint is
+                    // too faint to survive printing, so it prints a light grey.
+                    context.saveGState()
+                    context.setFillColor(gray: 0.92, alpha: 1)
+                    context.fill(CGRect(x: options.margin, y: cursorY - rowHeight + 2,
+                                        width: contentWidth, height: rowHeight - 2))
+                    context.restoreGState()
+
+                    let heading = CTLineCreateWithAttributedString(
+                        styler.attributed(row.label.uppercased(),
+                                          size: options.bodyFontSize - 2,
+                                          traits: RichText.Traits(bold: true)))
+                    context.textPosition = CGPoint(x: options.margin + 4, y: baseline)
+                    CTLineDraw(heading, context)
+                    cursorY -= rowHeight
+                    continue
+                }
 
                 let label = CTLineCreateWithAttributedString(
                     styler.attributed(row.label, size: options.bodyFontSize))

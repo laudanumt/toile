@@ -933,16 +933,35 @@ struct TableBlockView: View {
             ForEach($table.rows) { $row in
                 Divider().gridCellUnsizedAxes(.horizontal)
                 GridRow {
-                    ForEach(table.columns.indices, id: \.self) { index in
-                        TextField("", text: cell($row, index))
+                    if row.isHeading {
+                        // One band across the whole table: the other columns hold
+                        // nothing a heading could say.
+                        TextField("", text: cell($row, 0))
                             .textFieldStyle(.plain)
-                            .font(.toile(.callout))
-                            .monospacedDigit()
-                            .frame(maxWidth: width(for: table.columns[index]), alignment: .leading)
+                            .font(.toile(.caption).weight(.semibold))
+                            .tracking(0.8)
+                            .textCase(.uppercase)
+                            .foregroundStyle(DS.Palette.headingLabel)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .gridCellColumns(max(table.columns.count, 1))
+                    } else {
+                        ForEach(table.columns.indices, id: \.self) { index in
+                            TextField("", text: cell($row, index))
+                                .textFieldStyle(.plain)
+                                .font(.toile(.callout))
+                                .monospacedDigit()
+                                .frame(maxWidth: width(for: table.columns[index]), alignment: .leading)
+                        }
                     }
                 }
-                .padding(.vertical, 6)
+                .padding(.vertical, row.isHeading ? 7 : 6)
+                .padding(.horizontal, row.isHeading ? DS.Space.s : 0)
+                .background(row.isHeading ? DS.Palette.tableHeading : .clear)
                 .contextMenu {
+                    Button(row.isHeading ? "Make it a normal row" : "Make it a heading",
+                           systemImage: row.isHeading ? "tablecells" : "textformat.size.smaller") {
+                        row.isHeading.toggle()
+                    }
                     Button("Insert Row Below", systemImage: "text.insert") { table.addRow(after: row.id) }
                     Button("Delete Row", systemImage: "trash", role: .destructive) { table.removeRow(row.id) }
                 }

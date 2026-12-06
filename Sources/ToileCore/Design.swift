@@ -67,6 +67,16 @@ public enum DS {
         /// without a line between them. Dark mode keeps the plain background.
         public static let sidebar = Color(light: Color(red: 0xF5 / 255, green: 0xF1 / 255, blue: 0xE8 / 255),
                                           dark: systemBackground)
+        /// The band behind a heading row inside a table. A shade lighter than the
+        /// sidebar in light mode, so the two warm tones read as one family rather
+        /// than a near miss. In dark mode a warm brown-grey, lifted off the dark
+        /// card rather than the cream, which would glare.
+        public static let tableHeading = Color(light: Color(red: 0xF2 / 255, green: 0xEE / 255, blue: 0xE4 / 255),
+                                               dark: Color(red: 0x3A / 255, green: 0x35 / 255, blue: 0x2C / 255))
+        /// The words on that band: a muted warm grey, dark enough to read as a
+        /// label and quiet enough not to compete with the figures below it.
+        public static let headingLabel = Color(light: Color(red: 0x6B / 255, green: 0x62 / 255, blue: 0x52 / 255),
+                                               dark: Color(red: 0xC9 / 255, green: 0xBF / 255, blue: 0xAC / 255))
 
         #if os(iOS)
         private static let systemBackground = Color(uiColor: .systemBackground)

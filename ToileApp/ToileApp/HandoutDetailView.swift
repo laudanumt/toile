@@ -522,16 +522,18 @@ enum HandoutExport {
             guard let table = block.table else { return [] }
             // The PDF table has a label and a value column; further columns join the
             // value, so a three-column pieces table reads "2  ·  1½ yd".
-            var rows = table.rows.filter { $0.cells.contains { !$0.isEmpty } }.map { row in
-                (label: row.cells.first ?? "",
-                 value: row.cells.dropFirst().filter { !$0.isEmpty }.joined(separator: "  ·  "),
-                 note: String?.none)
-            }
+            var rows = table.rows
+                .filter { $0.isHeading ? !($0.cells.first ?? "").isEmpty : $0.cells.contains { !$0.isEmpty } }
+                .map { row in
+                    PDFTableRow(label: row.cells.first ?? "",
+                                value: row.isHeading ? "" : row.cells.dropFirst()
+                                    .filter { !$0.isEmpty }.joined(separator: "  ·  "),
+                                isHeading: row.isHeading)
+                }
             if table.showsTotal {
-                rows.append((label: "Total",
-                             value: table.columns.indices.dropFirst().map { table.totalText(ofColumn: $0) }
-                                .filter { !$0.isEmpty }.joined(separator: "  ·  "),
-                             note: nil))
+                rows.append(PDFTableRow(label: "Total",
+                                        value: table.columns.indices.dropFirst().map { table.totalText(ofColumn: $0) }
+                                            .filter { !$0.isEmpty }.joined(separator: "  ·  ")))
             }
             return [.table(title: block.caption, rows: rows)]
         case .patternCard:
@@ -559,16 +561,17 @@ enum HandoutExport {
             // stay on screen; a grid of photos is more than this exporter draws.
             guard let board = block.looks, !board.looks.isEmpty else { return [] }
             let rows = board.looks.map { look in
-                (label: look.name, value: look.stage.title, note: look.notes.isEmpty ? nil : look.notes)
+                PDFTableRow(label: look.name, value: look.stage.title,
+                            note: look.notes.isEmpty ? nil : look.notes)
             }
             return [.table(title: "Looks \u{2014} \(board.summary)", rows: rows)]
         case .timeline:
             guard let plan = block.timeline, !plan.steps.isEmpty else { return [] }
             let dates = plan.dueDates()
             let rows = plan.steps.map { step in
-                (label: step.title,
-                 value: dates[step.id].map { $0.formatted(date: .abbreviated, time: .omitted) } ?? "\u{2014}",
-                 note: Optional(plan.status(of: step)))
+                PDFTableRow(label: step.title,
+                            value: dates[step.id].map { $0.formatted(date: .abbreviated, time: .omitted) } ?? "\u{2014}",
+                            note: plan.status(of: step))
             }
             let title = plan.deadline.map {
                 "Timeline \u{2014} deadline \($0.formatted(date: .abbreviated, time: .omitted))"
@@ -580,9 +583,8 @@ enum HandoutExport {
             else { return [] }
             // Printed as a checklist: a box per step, ticked where it is done.
             let rows = order.steps.enumerated().map { index, step in
-                (label: "\(step.done ? "\u{2611}" : "\u{2610}")  \(index + 1). \(step.title)",
-                 value: "",
-                 note: step.note)
+                PDFTableRow(label: "\(step.done ? "\u{2611}" : "\u{2610}")  \(index + 1). \(step.title)",
+                            note: step.note)
             }
             return [.table(title: "\(order.name) \u{2014} \(order.progressText)", rows: rows)]
         case .link:
@@ -592,9 +594,9 @@ enum HandoutExport {
             guard let sheet = block.sheet else { return [] }
             let solution = sheet.solve()
             let rows = sheet.rows.map { row in
-                (label: row.label,
-                 value: sheet.displayText(for: row.key, in: solution),
-                 note: row.formula)
+                PDFTableRow(label: row.label,
+                            value: sheet.displayText(for: row.key, in: solution),
+                            note: row.formula)
             }
             return [.table(title: "Measurements (\(sheet.displayUnit.shortName))", rows: rows)]
         case .image:

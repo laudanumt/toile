@@ -30,9 +30,18 @@ final class MeasurementChartTests: XCTestCase {
     }
 
     func testEveryMeasurementRowIsFilled() {
-        let headings = ["CIRCUMFERENCE", "LEG", "LENGTH"]
-        for row in chart().rows where !headings.contains(row.cells[0]) {
+        for row in chart().rows where !row.isHeading {
             XCTAssertFalse(row.cells.dropFirst().contains(""), "empty cell in \(row.cells[0])")
         }
+    }
+
+    func testTheThreeGroupRowsAreHeadings() {
+        let rows = chart().rows
+        let headings = rows.enumerated().filter { $0.element.isHeading }
+        XCTAssertEqual(headings.map { $0.element.cells[0] }, ["CIRCUMFERENCE", "LEG", "LENGTH"])
+        // Where the card puts them: the circumferences first, then the leg block,
+        // then the lengths.
+        XCTAssertEqual(headings.map { $0.offset }, [0, 19, 23])
+        XCTAssertTrue(rows.filter { !$0.isHeading }.allSatisfy { !$0.cells[0].isEmpty })
     }
 }
