@@ -113,14 +113,20 @@ public struct PageTemplate: Identifiable, Hashable, Sendable {
             add(.heading) { $0.text = "Notes" }
             add(.text) {
                 $0.text = """
-                As printed, two rows do not follow their own grading.
+                Grading is how much a measurement grows between sizes. This card grades \
+                2" on chest, waist and hip, and every other row holds a steady step of its \
+                own. Five rows here do not, so they are copied exactly as printed rather \
+                than tidied up.
 
-                Full length \u{2014} back reads 18 3/4 at size 38, between 17 3/8 and 18 1/8, so it \
-                falls back a size. Every other size steps by 3/8, which would make it 17 3/4.
+                One looks like a misprint. Full length \u{2014} back reads 17 3/8, 18 3/4, 18 1/8, \
+                18 1/2, 18 7/8: it rises 1 3/8 to size 38, then falls 5/8 to size 40, so the \
+                back gets shorter as the size gets bigger. Every other step in the row is \
+                3/8, which would put 17 3/4 at size 38.
 
-                Waist arc \u{2014} front steps 1/2 from 36 to 38 and 1/4 after; waist to floor jumps \
-                1 1/4 at size 40; trunk and crotch depth change their step halfway. Check these \
-                against your own copy before drafting from them.
+                Four more grow steadily but change step partway, which may well be \
+                deliberate: waist arc \u{2014} front steps 1/2 then 1/4; waist to floor jumps \
+                1 1/4 at size 40; trunk (total) and crotch depth (rise) each change step \
+                halfway along. Worth checking against the original before drafting.
                 """
             }
         default:
